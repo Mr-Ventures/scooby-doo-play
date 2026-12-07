@@ -1,0 +1,714 @@
+// Scene navigator: reads scenes.json, lists the scenes, plays each scene's background video
+// (full screen or in a mini player), shows the welcome and thank-you cards, plays sound cues,
+// and shows karaoke lyrics for songs that have them.
+
+const $ = (id) => document.getElementById(id);
+const player = $("player");
+const video = $("video");
+const message = $("player-message");
+
+let manifest = { scenes: [], videos: {}, sounds: {}, cards: {} };
+let current = -1;
+let shownIndex = -1; // the scene last shown in the player, reset when the player closes
+let mode = "full"; // "full" or "mini"
+let idleTimer = 0;
+let lastFullscreenExit = 0;
+
+// ---- Theme -------------------------------------------------------------------------------------
+
+$("theme-toggle").addEventListener("click", () => {
+  const root = document.documentElement;
+  const isDark = root.dataset.theme
+    ? root.dataset.theme === "dark"
+    : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = isDark ? "light" : "dark";
+  localStorage.setItem("theme", root.dataset.theme);
+});
+
+// ---- Helpers -----------------------------------------------------------------------------------
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function getVideoFor(scene) {
+  return manifest.videos[scene.video];
+}
+
+function getSoundsFor(scene) {
+  return (scene.sounds || []).filter((id) => manifest.sounds[id]);
+}
+
+// Opened straight from disk (file://), the browser blocks fetch, so the page reads the manifest
+// and lyrics from data.js instead; scripts/package.py writes it. Over HTTP, data.js isn't used.
+const FROM_DISK = location.protocol === "file:";
+
+function loadBundle() {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "data.js";
+    script.onload = () => (window.PLAY_BUNDLE ? resolve(window.PLAY_BUNDLE) : reject(new Error("data.js is empty")));
+    script.onerror = () => reject(new Error("data.js is missing; run python3 scripts/package.py, or use scripts/serve.py"));
+    document.head.append(script);
+  });
+}
+
+// Resolves to true when a local file exists. Only found files are cached, so a file built while
+// the page is open is picked up on the next check. From disk the check can't run, so every file
+// counts as present (a missing one shows an error when played).
+const existsCache = new Map();
+function fileExists(path) {
+  if (FROM_DISK) return Promise.resolve(true);
+  if (!existsCache.has(path)) {
+    const check = fetch(path, { method: "HEAD" }).then((r) => r.ok).catch(() => false);
+    existsCache.set(path, check);
+    check.then((ok) => ok || existsCache.delete(path));
+  }
+  return existsCache.get(path);
+}
+
+// ---- Scene list --------------------------------------------------------------------------------
+
+function renderList() {
+  const list = $("scene-list");
+  list.innerHTML = "";
+  manifest.scenes.forEach((scene, index) => {
+    const li = document.createElement("li");
+    // A div with role="button", because the scene holds its own sound buttons.
+    const item = el("div", "scene");
+    item.tabIndex = 0;
+    item.setAttribute("role", "button");
+    item.dataset.index = index;
+
+    const info = getVideoFor(scene);
+    item.append(
+      el("span", "scene-num", scene.badge || scene.id),
+      el("span", "scene-title", scene.title),
+      el("span", "scene-meta", `${scene.location} · ${info ? info.description : "no video set"}`)
+    );
+
+    if (scene.cues && scene.cues.length) {
+      const cues = el("ul", "scene-cues");
+      for (const cue of scene.cues) cues.append(el("li", null, cue));
+      item.append(cues);
+    }
+
+    const soundIds = getSoundsFor(scene);
+    if (soundIds.length) {
+      const row = el("div", "scene-sounds");
+      for (const id of soundIds) row.append(makeSoundButton(id, "sound-chip"));
+      item.append(row);
+    }
+
+    item.addEventListener("click", () => openScene(index));
+    item.addEventListener("keydown", (event) => {
+      if (event.target === item && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        openScene(index);
+      }
+    });
+    li.append(item);
+    list.append(li);
+
+    if (info) fileExists(info.file).then((ok) => ok || item.classList.add("missing"));
+    else item.classList.add("missing");
+  });
+}
+
+function highlightCurrent() {
+  for (const item of document.querySelectorAll(".scene")) {
+    item.classList.toggle("current", Number(item.dataset.index) === current && !player.hidden);
+  }
+}
+
+// ---- Player modes ------------------------------------------------------------------------------
+
+function setMode(next) {
+  mode = next;
+  player.classList.toggle("mini", mode === "mini");
+  document.body.classList.toggle("has-mini", mode === "mini" && !player.hidden);
+  $("size").textContent = mode === "mini" ? "Full" : "Mini";
+  if (mode === "full" && !document.fullscreenElement) {
+    player.requestFullscreen?.().catch(() => {});
+  }
+  if (mode === "mini" && document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+  wakeControls();
+}
+
+function openScene(index) {
+  if (player.hidden) {
+    player.hidden = false;
+    setMode(mode);
+  }
+  showScene(index);
+}
+
+function closePlayer() {
+  video.pause();
+  stopAllSounds();
+  player.hidden = true;
+  shownIndex = -1;
+  document.body.classList.remove("has-mini");
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+  history.replaceState(null, "", location.pathname);
+  highlightCurrent();
+  document.querySelector(`.scene[data-index="${current}"]`)?.focus();
+}
+
+// Leaving browser full screen (the browser handles Esc itself) drops to the mini player.
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && !player.hidden && mode === "full") {
+    lastFullscreenExit = Date.now();
+    setMode("mini");
+  }
+});
+
+$("size").addEventListener("click", () => setMode(mode === "mini" ? "full" : "mini"));
+$("close").addEventListener("click", closePlayer);
+
+if (document.pictureInPictureEnabled) {
+  $("pip").addEventListener("click", () => {
+    if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+    else video.requestPictureInPicture().then(() => setMode("mini")).catch(() => {});
+  });
+} else {
+  $("pip").hidden = true;
+}
+
+// ---- Showing a scene ---------------------------------------------------------------------------
+
+function showScene(index) {
+  if (index < 0 || index >= manifest.scenes.length) return;
+  current = index;
+  const scene = manifest.scenes[index];
+  const info = getVideoFor(scene);
+  history.replaceState(null, "", `#scene=${encodeURIComponent(scene.id)}`);
+  highlightCurrent();
+
+  const label = scene.badge ? scene.title : `${scene.id} · ${scene.title}`;
+  $("now-playing").textContent = label;
+  const prev = manifest.scenes[index - 1];
+  const next = manifest.scenes[index + 1];
+  $("prev").disabled = !prev;
+  $("next").disabled = !next;
+  $("prev-label").textContent = prev ? (prev.badge ? prev.title : `${prev.id} ${prev.title}`) : "";
+  $("next-label").textContent = next ? (next.badge ? next.title : `${next.id} ${next.title}`) : "";
+
+  // Changing scene cuts off every cue and music bed, so nothing bleeds into the next scene.
+  const entering = index !== shownIndex;
+  if (entering) stopAllSounds();
+  shownIndex = index;
+
+  renderCard(scene);
+  renderSoundBar(scene);
+  setAmbience(scene);
+  // A scene can start one of its cues on arrival (the thank-you slide's sing-along song); the
+  // scene's own sound comes back up when the cue ends.
+  if (entering && scene.autoplay && manifest.sounds[scene.autoplay] && !isPlaying(scene.autoplay)) {
+    toggleSound(scene.autoplay);
+  }
+
+  if (!info) {
+    showMessage(`Scene ${scene.id} has no video in scenes.json.`);
+    return;
+  }
+
+  video.loop = info.loop !== false;
+  // Adjacent scenes that share a video keep playing without a restart.
+  const target = new URL(info.file, location.href).href;
+  if (video.src !== target) {
+    message.hidden = true;
+    video.src = target;
+  }
+  video.play().catch(() => {});
+  wakeControls();
+}
+
+function showMessage(text) {
+  video.removeAttribute("src");
+  video.load();
+  message.textContent = text;
+  message.hidden = false;
+}
+
+video.addEventListener("error", () => {
+  if (!video.getAttribute("src")) return;
+  const scene = manifest.scenes[current];
+  const info = getVideoFor(scene);
+  showMessage(`Video not found: ${info.file}\n\nBuild it with:\npython3 scripts/build_media.py ${scene.video}`);
+});
+
+// ---- Welcome and thank-you cards ---------------------------------------------------------------
+
+function renderCard(scene) {
+  const card = $("card");
+  const data = scene.card && manifest.cards[scene.card];
+  card.innerHTML = "";
+  card.hidden = !data;
+  if (!data) return;
+
+  if (data.kicker) card.append(el("div", "card-kicker", data.kicker));
+  if (data.eyebrow) card.append(el("div", "card-eyebrow", data.eyebrow));
+
+  const title = el("h2", "card-title");
+  title.append(el("span", null, data.titleTop || ""), el("span", null, data.titleBottom || ""));
+  card.append(title);
+
+  if (data.lines) {
+    const lines = el("div", "card-lines");
+    data.lines.forEach((line, i) => {
+      if (i) lines.append(document.createElement("br"));
+      lines.append(line);
+    });
+    card.append(lines);
+  }
+  if (data.starring) {
+    const list = el("dl", "card-starring");
+    for (const [actor, role] of data.starring) list.append(el("dt", null, actor), el("dd", null, role));
+    card.append(list);
+  }
+  if (data.footer) {
+    card.append(el("div", "card-divider", "◆"));
+    card.append(el("div", data.starring ? "card-footer green" : "card-footer", data.footer));
+  }
+}
+
+// ---- Sound cues --------------------------------------------------------------------------------
+
+const audios = new Map(); // sound id -> HTMLAudioElement
+const DUCK = 0.25; // video and bed volume, relative to normal, while a sound effect plays
+let ambienceId = null; // the current scene's looping music bed, if any
+
+// Returns the media element for a cue: an Audio element, or for a "showVideo" cue (such as a
+// theme-song video) a <video> layered over the scene's background while it plays.
+function getAudio(id) {
+  if (!audios.has(id)) {
+    const spec = manifest.sounds[id];
+    let audio;
+    if (spec.showVideo) {
+      audio = el("video", "cue-video");
+      audio.playsInline = true;
+      audio.hidden = true;
+      audio.src = spec.file;
+      audio.addEventListener("play", () => { audio.hidden = false; });
+      audio.addEventListener("pause", () => { audio.hidden = true; });
+      audio.addEventListener("ended", () => { audio.hidden = true; });
+      $("video").after(audio);
+    } else {
+      audio = new Audio(spec.file);
+    }
+    audio.preload = "auto";
+    audio.loop = Boolean(manifest.sounds[id].loop);
+    audio.addEventListener("ended", () => onSoundStopped(id));
+    audio.addEventListener("error", () => {
+      // Forget the broken element so the next click tries the file again (it may be built by then).
+      audios.delete(id);
+      if (audio.tagName === "VIDEO") audio.remove();
+      onSoundStopped(id);
+      showToast(`Sound not built yet: python3 scripts/build_media.py ${id}`);
+    });
+    audios.set(id, audio);
+  }
+  return audios.get(id);
+}
+
+function isPlaying(id) {
+  const audio = audios.get(id);
+  return Boolean(audio && !audio.paused);
+}
+
+function isCue(id) {
+  return id !== ambienceId;
+}
+
+function toggleSound(id) {
+  if (isPlaying(id)) {
+    finishSound(id);
+    return;
+  }
+  const audio = getAudio(id);
+  audio.currentTime = 0;
+  audio.play().then(() => {
+    refreshSoundButtons();
+    updateVolumes();
+    if (manifest.sounds[id].lyrics) startKaraoke(id);
+    watchProgress();
+  }).catch(() => {});
+}
+
+// Stop a cue the way the show ends it: a cue with "stopWith" (Thriller) cuts off on that
+// sound (a record scratch), whether it reaches its end or is stopped early.
+function finishSound(id) {
+  const then = manifest.sounds[id].stopWith;
+  stopSound(id);
+  if (then && manifest.sounds[then]) {
+    const audio = getAudio(then);
+    audio.currentTime = 0;
+    audio.play().then(() => { refreshSoundButtons(); updateVolumes(); watchProgress(); }).catch(() => {});
+  }
+}
+
+// While cues play, fill each playing button's ring with the share of the cue already played,
+// and end "stopWith" cues just before their last moment.
+let progressFrame = 0;
+function watchProgress() {
+  cancelAnimationFrame(progressFrame);
+  const step = () => {
+    let any = false;
+    for (const [id, audio] of audios) {
+      if (audio.paused || id === ambienceId) continue;
+      any = true;
+      if (manifest.sounds[id].stopWith && audio.duration - audio.currentTime < 0.12) finishSound(id);
+    }
+    for (const button of document.querySelectorAll("[data-sound]")) {
+      const audio = audios.get(button.dataset.sound);
+      const share = audio && !audio.paused && audio.duration ? audio.currentTime / audio.duration : 0;
+      button.style.setProperty("--progress", share.toFixed(4));
+    }
+    if (any) progressFrame = requestAnimationFrame(step);
+  };
+  step();
+}
+
+function stopSound(id) {
+  const audio = audios.get(id);
+  if (!audio) return;
+  audio.pause();
+  audio.currentTime = 0;
+  onSoundStopped(id);
+}
+
+function stopAllSounds() {
+  for (const id of [...audios.keys()]) stopSound(id);
+  ambienceId = null;
+}
+
+function onSoundStopped(id) {
+  refreshSoundButtons();
+  updateVolumes();
+  if (karaoke.soundId === id) stopKaraoke();
+}
+
+// Start the scene's music bed (or stop the previous scene's), looping under the video.
+function setAmbience(scene) {
+  const next = scene.ambience && manifest.sounds[scene.ambience] ? scene.ambience : null;
+  if (next === ambienceId) return;
+  if (ambienceId) stopSound(ambienceId);
+  ambienceId = next;
+  if (next) {
+    const audio = getAudio(next);
+    audio.volume = 1;
+    audio.play().catch(() => {});
+  }
+  updateVolumes();
+}
+
+// Set the video's and the bed's volume: a scene with a bed plays the video quieter. While a
+// song plays (a "music" cue such as Thriller), the video and the bed are silent; while a sound
+// effect plays, they drop to DUCK. Both come back when the cue ends.
+function updateVolumes() {
+  const scene = manifest.scenes[current] || {};
+  const playing = [...audios.keys()].filter((id) => isCue(id) && isPlaying(id));
+  const level = playing.some((id) => manifest.sounds[id].kind === "music") ? 0 : playing.length ? DUCK : 1;
+  const base = ambienceId ? scene.ambienceVideoVolume ?? 0.3 : 1;
+  rampVolume(video, base * level);
+  const bed = ambienceId && audios.get(ambienceId);
+  if (bed) rampVolume(bed, level);
+}
+
+function rampVolume(media, target) {
+  const step = () => {
+    const diff = target - media.volume;
+    if (Math.abs(diff) < 0.04) { media.volume = target; return; }
+    media.volume = Math.min(1, Math.max(0, media.volume + Math.sign(diff) * 0.04));
+    requestAnimationFrame(step);
+  };
+  step();
+}
+
+let toastTimer = 0;
+function showToast(text) {
+  message.textContent = text;
+  message.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { if (video.getAttribute("src")) message.hidden = true; }, 3500);
+}
+
+function makeSoundButton(id, className, shortcut) {
+  const button = el("button", className);
+  button.type = "button";
+  button.dataset.sound = id;
+  if (shortcut) button.append(el("kbd", null, String(shortcut)));
+  // The ring fills clockwise as the cue plays, so you can see how long is left.
+  button.append(el("span", "ring"), manifest.sounds[id].label);
+  button.title = "Play or stop";
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleSound(id);
+  });
+  // Flag (but never disable) a cue whose file isn't built yet; a click still retries it.
+  fileExists(manifest.sounds[id].file).then((ok) => {
+    button.classList.toggle("missing", !ok);
+    if (!ok) button.title = `Not built yet: python3 scripts/build_media.py ${id}`;
+  });
+  return button;
+}
+
+function renderSoundBar(scene) {
+  const bar = $("sound-bar");
+  bar.innerHTML = "";
+  getSoundsFor(scene).forEach((id, i) => bar.append(makeSoundButton(id, "ctl sound", i < 9 ? i + 1 : null)));
+  refreshSoundButtons();
+}
+
+function refreshSoundButtons() {
+  for (const button of document.querySelectorAll("[data-sound]")) {
+    button.classList.toggle("playing", isPlaying(button.dataset.sound));
+  }
+}
+
+// ---- Karaoke -----------------------------------------------------------------------------------
+//
+// Two rows, like a karaoke machine: lines alternate between the rows, and each line appears while
+// the line before it is still being sung, so singers can read ahead. The sung line's words turn
+// gold as they come up. Before the first line, dots count down the last three seconds.
+
+const karaoke = { soundId: null, lines: [], frame: 0, rows: [null, null] };
+const lrcCache = new Map();
+const LEAD = 4; // seconds a line can show before it starts, after a break in the singing
+
+// Parses LRC text into lines [{ t, end, text, words: [{ text, t }] }], sorted by time. A
+// timestamp with no text marks where the previous line ends. Enhanced LRC word times
+// ("<mm:ss.xx>word") are used when present; otherwise each word's time is estimated.
+function parseLrc(text) {
+  const stamp = (m, s) => Number(m) * 60 + Number(s);
+  const raw = [];
+  for (const row of text.split(/\r?\n/)) {
+    let rest = row;
+    const times = [];
+    let m;
+    while ((m = rest.match(/^\s*\[(\d+):(\d+(?:\.\d+)?)\]/))) {
+      times.push(stamp(m[1], m[2]));
+      rest = rest.slice(m[0].length);
+    }
+    if (!times.length) continue;
+    const words = [];
+    for (const part of rest.trim().split(/\s+/)) {
+      if (!part) continue;
+      // "<start>word" or "<start>word<end>": the end tag stops the fill before a pause.
+      const wm = part.match(/^<(\d+):(\d+(?:\.\d+)?)>(.*?)(?:<(\d+):(\d+(?:\.\d+)?)>)?$/);
+      if (wm) words.push({ text: wm[3], t: stamp(wm[1], wm[2]), end: wm[4] ? stamp(wm[4], wm[5]) : null });
+      else words.push({ text: part.replace(/<[^>]*>/g, ""), t: null, end: null });
+    }
+    for (const t of times) raw.push({ t, words: words.filter((w) => w.text).map((w) => ({ ...w })) });
+  }
+  raw.sort((x, y) => x.t - y.t);
+  const lines = [];
+  raw.forEach((line, i) => {
+    if (!line.words.length) return; // a break: only ends the previous line
+    const next = raw[i + 1];
+    const end = Math.min(next ? next.t : line.t + 6, line.t + 10);
+    lines.push({ t: line.t, end, text: line.words.map((w) => w.text).join(" "), words: line.words });
+  });
+  // Estimate missing word times, spreading the line's sung time by word length.
+  for (const line of lines) {
+    const sung = Math.max(0.4, Math.min(line.end - 0.15, line.t + 0.32 * line.text.length) - line.t);
+    const total = line.words.reduce((n, w) => n + w.text.length + 1, 0);
+    let at = 0;
+    line.words.forEach((w, i) => {
+      if (w.t == null) w.t = line.t + (sung * at) / total;
+      at += w.text.length + 1;
+      if (w.end == null && i === line.words.length - 1) w.end = Math.min(line.end, line.t + sung);
+    });
+    line.words.forEach((w, i) => { if (w.end == null) w.end = line.words[i + 1].t; });
+  }
+  return lines;
+}
+
+function loadLyrics(id) {
+  const file = manifest.sounds[id].lyrics.file;
+  if (!lrcCache.has(file)) {
+    const text = FROM_DISK
+      ? Promise.resolve(window.PLAY_BUNDLE?.lyrics?.[file] || "")
+      : fetch(file).then((r) => (r.ok ? r.text() : ""));
+    lrcCache.set(file, text.then(parseLrc).catch(() => []));
+    // Retry next time if the file isn't there yet (it may be saved from the lyrics timer).
+    lrcCache.get(file).then((lines) => lines.length || lrcCache.delete(file));
+  }
+  return lrcCache.get(file);
+}
+
+async function startKaraoke(id) {
+  const lines = await loadLyrics(id);
+  // No lyrics file yet, or a scene that plays the song without the sing-along ("karaoke": false).
+  if (!isPlaying(id) || !lines.length || manifest.scenes[current]?.karaoke === false) return;
+  stopKaraoke();
+  Object.assign(karaoke, { soundId: id, lines, rows: [null, null] });
+  $("karaoke").hidden = false;
+  karaoke.frame = requestAnimationFrame(tickKaraoke);
+}
+
+function stopKaraoke() {
+  cancelAnimationFrame(karaoke.frame);
+  karaoke.soundId = null;
+  $("karaoke").hidden = true;
+  for (const row of document.querySelectorAll(".karaoke-row")) row.innerHTML = "";
+  $("karaoke-lead").textContent = "";
+}
+
+function fillRow(rowEl, line) {
+  rowEl.innerHTML = "";
+  if (!line) return;
+  line.words.forEach((w, i) => {
+    if (i) rowEl.append(" ");
+    const word = el("span", "word", w.text);
+    word.dataset.text = w.text;
+    rowEl.append(word);
+  });
+  rowEl.classList.remove("enter");
+  void rowEl.offsetWidth; // restart the entry animation
+  rowEl.classList.add("enter");
+}
+
+// When line j may first appear: while line j-1 is sung, but no more than LEAD seconds early.
+function showFrom(lines, j) {
+  return Math.max(j > 0 ? lines[j - 1].t : -Infinity, lines[j].t - LEAD);
+}
+
+function tickKaraoke() {
+  const id = karaoke.soundId;
+  if (!id) return;
+  const audio = audios.get(id);
+  const now = audio.currentTime + (manifest.sounds[id].lyrics.offset || 0);
+  const { lines } = karaoke;
+  const rowEls = document.querySelectorAll(".karaoke-row");
+
+  for (let r = 0; r < 2; r++) {
+    // The row's line: the first line of this row's parity that hasn't finished yet.
+    let j = lines.findIndex((line, k) => k % 2 === r && line.end > now);
+    if (j >= 0 && now < showFrom(lines, j)) j = -1;
+    if (j !== karaoke.rows[r]) {
+      karaoke.rows[r] = j;
+      fillRow(rowEls[r], j >= 0 ? lines[j] : null);
+    }
+    if (j < 0) continue;
+    const words = rowEls[r].querySelectorAll(".word");
+    lines[j].words.forEach((w, i) => {
+      const p = Math.min(1, Math.max(0, (now - w.t) / Math.max(0.05, w.end - w.t)));
+      words[i].style.setProperty("--p", p.toFixed(3));
+      words[i].classList.toggle("active", p > 0 && p < 1);
+    });
+    rowEls[r].classList.toggle("singing", now >= lines[j].t);
+  }
+
+  // Lead-in dots for the first line, and after a long break.
+  const nextLine = lines.find((line) => line.t > now);
+  const prev = lines.filter((line) => line.t <= now).pop();
+  const wait = nextLine ? nextLine.t - now : Infinity;
+  const afterBreak = !prev || now - prev.end > 2;
+  $("karaoke-lead").textContent = afterBreak && wait <= 3 ? "● ".repeat(Math.ceil(wait)).trim() : "";
+
+  karaoke.frame = requestAnimationFrame(tickKaraoke);
+}
+
+// ---- Controls ----------------------------------------------------------------------------------
+
+function toggleMute() {
+  video.muted = !video.muted;
+  $("mute").textContent = video.muted ? "Unmute" : "Mute";
+}
+
+// Hide the controls and cursor after a few seconds without mouse movement.
+function wakeControls() {
+  player.classList.remove("idle");
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => player.classList.add("idle"), 2500);
+}
+
+$("prev").addEventListener("click", () => showScene(current - 1));
+$("next").addEventListener("click", () => showScene(current + 1));
+$("mute").addEventListener("click", toggleMute);
+
+// Brightness: a CSS filter on the video, remembered across reloads. Cards and lyrics aren't affected.
+const brightness = $("brightness");
+function applyBrightness(value) {
+  video.style.filter = Number(value) === 1 ? "" : `brightness(${value})`;
+}
+brightness.value = localStorage.getItem("brightness") || "1";
+applyBrightness(brightness.value);
+brightness.addEventListener("input", () => {
+  applyBrightness(brightness.value);
+  localStorage.setItem("brightness", brightness.value);
+});
+// Keep arrow keys on the slider from also changing the scene.
+brightness.addEventListener("keydown", (event) => event.stopPropagation());
+player.addEventListener("mousemove", wakeControls);
+
+document.addEventListener("keydown", (event) => {
+  if (player.hidden || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.target.closest?.(".scene") && (event.key === "Enter" || event.key === " ")) return;
+  const soundIds = getSoundsFor(manifest.scenes[current] || {});
+  switch (event.key) {
+    case "ArrowLeft": showScene(current - 1); break;
+    case "ArrowRight": showScene(current + 1); break;
+    case "Escape":
+      // The Esc that just exited browser full screen shouldn't also close the mini player.
+      if (Date.now() - lastFullscreenExit < 400) break;
+      if (mode === "full") setMode("mini");
+      else closePlayer();
+      break;
+    case " ": video.paused ? video.play() : video.pause(); break;
+    case "m": case "M": toggleMute(); break;
+    case "f": case "F": setMode(mode === "mini" ? "full" : "mini"); break;
+    default:
+      if (/^[1-9]$/.test(event.key) && soundIds[Number(event.key) - 1]) {
+        toggleSound(soundIds[Number(event.key) - 1]);
+        break;
+      }
+      return;
+  }
+  event.preventDefault();
+  wakeControls();
+});
+
+// ---- Start -------------------------------------------------------------------------------------
+
+(FROM_DISK ? loadBundle().then((bundle) => bundle.manifest) : fetch("scenes.json").then((r) => r.json()))
+  .then((data) => {
+    manifest = { sounds: {}, cards: {}, ...data };
+    // A "variantOf" sound plays another sound's file with its own settings (Thriller without
+    // lyrics); a null setting, such as "lyrics": null, turns that setting off.
+    for (const [id, spec] of Object.entries(manifest.sounds)) {
+      const base = spec.variantOf && manifest.sounds[spec.variantOf];
+      if (!base) continue;
+      const merged = { ...base, ...spec };
+      for (const key of Object.keys(merged)) if (merged[key] === null) delete merged[key];
+      manifest.sounds[id] = merged;
+    }
+    if (data.title) {
+      $("play-title").textContent = data.title;
+      document.title = `${data.title} · Scenes`;
+    }
+    renderList();
+    // Rehearsal links: #scene=<id> opens the player on that scene, &mode=mini uses the mini
+    // player, and &sound=<id> starts a cue. Browsers block automatic full screen here.
+    const params = new URLSearchParams(location.hash.slice(1));
+    const index = data.scenes.findIndex((s) => s.id === params.get("scene"));
+    if (index >= 0) {
+      player.hidden = false;
+      if (params.get("mode") === "mini") setMode("mini");
+      showScene(index);
+      const sound = params.get("sound");
+      if (sound && manifest.sounds[sound] && sound !== data.scenes[index].autoplay) toggleSound(sound);
+    }
+  })
+  .catch((err) => {
+    $("scene-list").textContent =
+      `Could not load the scene list (${err.message || err}). See the README.`;
+  });

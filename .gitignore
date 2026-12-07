@@ -1,0 +1,7 @@
+# Copyrighted media and lyrics stay on this machine only
+videos/
+sounds/
+lyrics/
+data.js
+*.zip
+.env*

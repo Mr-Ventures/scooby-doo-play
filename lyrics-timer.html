@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lyrics timer · Scenes</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  </script>
+  <style>
+    .timer { display: grid; gap: 0.8rem; }
+    .timer textarea { width: 100%; min-height: 16rem; font: 0.95rem/1.5 ui-monospace, monospace;
+      background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem; }
+    .timer .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .tap { font-size: 1.1rem; padding: 0.8rem 1.6rem; }
+    .lines { list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow: auto;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+    .lines li { padding: 0.25rem 0.6rem; display: flex; gap: 0.8rem; }
+    .lines li.next { background: var(--accent-soft); font-weight: 650; }
+    .lines time { color: var(--muted); font-family: ui-monospace, monospace; min-width: 5.5em; }
+    .status { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1>Lyrics timer</h1>
+    <nav class="topbar-links"><a class="chip" href="index.html">← Scenes</a></nav>
+  </header>
+  <main class="timer">
+    <p class="hint">Makes the karaoke file for a song. Paste the lyrics, one sung line per row, press
+      <b>Start</b>, then press <kbd>Space</kbd> (or <b>Tap</b>) as each line starts.
+      <kbd>B</kbd> marks a break where a line ends with no singing after it, <kbd>Backspace</kbd> undoes the
+      last tap and jumps back 3 s. <b>Save</b> writes the file into <code>lyrics/</code>; it stays on this computer.</p>
+    <div class="row">
+      <label>Song <select id="song"></select></label>
+      <label>Tap delay <input id="delay" type="number" step="0.05" value="0.2" style="width:5em"> s</label>
+      <span class="status" id="status"></span>
+    </div>
+    <textarea id="text" placeholder="Paste the lyrics here, one line per row."></textarea>
+    <div class="row">
+      <button class="chip" id="start" type="button">▶ Start</button>
+      <button class="chip tap" id="tap" type="button">Tap (Space)</button>
+      <button class="chip" id="brk" type="button">Break (B)</button>
+      <button class="chip" id="save" type="button">💾 Save</button>
+    </div>
+    <ol class="lines" id="lines"></ol>
+  </main>
+<script>
+const $ = (id) => document.getElementById(id);
+let sounds = {}, audio = null, stamps = []; // stamps: [{ t, line }]; line -1 marks a break
+
+const fmt = (t) => {
+  const m = Math.floor(t / 60), s = (t - m * 60).toFixed(2).padStart(5, "0");
+  return `${String(m).padStart(2, "0")}:${s}`;
+};
+const textLines = () => $("text").value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+const spec = () => sounds[$("song").value];
+
+function render() {
+  const lines = textLines();
+  const done = stamps.filter((s) => s.line >= 0).length;
+  $("lines").innerHTML = "";
+  lines.forEach((text, i) => {
+    const li = document.createElement("li");
+    const stamp = stamps.find((s) => s.line === i);
+    const time = document.createElement("time");
+    time.textContent = stamp ? fmt(stamp.t) : "";
+    li.append(time, text);
+    if (i === done) li.className = "next";
+    $("lines").append(li);
+  });
+  $("lines").querySelector(".next")?.scrollIntoView({ block: "nearest" });
+}
+
+function lrc() {
+  const out = [];
+  for (const s of stamps) out.push(`[${fmt(s.t)}]${s.line >= 0 ? textLines()[s.line] : ""}`);
+  if (audio && stamps.length) out.push(`[${fmt(Math.min(audio.duration || 0, stamps.at(-1).t + 5))}]`);
+  return out.join("\n") + "\n";
+}
+
+async function loadSong() {
+  stamps = [];
+  audio?.pause();
+  audio = new Audio(spec().file);
+  $("status").textContent = "";
+  const saved = FROM_DISK
+    ? window.PLAY_BUNDLE?.lyrics?.[spec().lyrics.file] || ""
+    : await fetch(spec().lyrics.file, { cache: "no-store" }).then((r) => (r.ok ? r.text() : ""));
+  if (saved) {
+    // Re-timing an existing file: keep its words, start the taps over.
+    const words = saved.split(/\r?\n/).map((l) => l.replace(/\[[^\]]*\]/g, "").replace(/<[^>]*>/g, "").trim()).filter(Boolean);
+    $("text").value = words.join("\n");
+    $("status").textContent = `Loaded the words from ${spec().lyrics.file}; tap again to re-time them.`;
+  }
+  render();
+}
+
+function tap(isBreak) {
+  if (!audio || audio.paused) return;
+  const t = Math.max(0, audio.currentTime - Number($("delay").value || 0));
+  const next = stamps.filter((s) => s.line >= 0).length;
+  if (!isBreak && next >= textLines().length) return;
+  stamps.push({ t, line: isBreak ? -1 : next });
+  render();
+}
+
+$("start").onclick = () => {
+  if (!audio) return;
+  if (audio.paused) { if (!stamps.length) audio.currentTime = 0; audio.play(); $("start").textContent = "⏸ Pause"; }
+  else { audio.pause(); $("start").textContent = "▶ Start"; }
+};
+$("tap").onclick = () => tap(false);
+$("brk").onclick = () => tap(true);
+$("song").onchange = loadSong;
+$("text").oninput = render;
+$("save").onclick = async () => {
+  const file = spec().lyrics.file;
+  const r = FROM_DISK ? null
+    : await fetch(file, { method: "PUT", body: lrc(), headers: { "Content-Type": "text/plain" } }).catch(() => null);
+  if (r && r.ok) { $("status").textContent = `Saved ${file}. Play the song in its scene to see the karaoke.`; return; }
+  // Not served by scripts/serve.py: download the file instead.
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lrc()], { type: "text/plain" }));
+  a.download = file.split("/").pop();
+  a.click();
+  $("status").textContent = `Downloaded ${a.download}; move it into ${file}.`;
+};
+document.addEventListener("keydown", (e) => {
+  if (e.target === $("text") || e.target.tagName === "INPUT") return;
+  if (e.key === " ") { e.preventDefault(); tap(false); }
+  else if (e.key === "b" || e.key === "B") tap(true);
+  else if (e.key === "Backspace" && stamps.length) {
+    e.preventDefault();
+    stamps.pop();
+    if (audio) audio.currentTime = Math.max(0, (stamps.at(-1)?.t ?? 0) - 0.5, audio.currentTime - 3);
+    render();
+  }
+});
+
+// Opened from disk, the page reads data.js (see app.js); saving then downloads the file.
+const FROM_DISK = location.protocol === "file:";
+const loadManifest = FROM_DISK
+  ? new Promise((resolve, reject) => {
+      const script = Object.assign(document.createElement("script"), { src: "data.js" });
+      script.onload = () => resolve(window.PLAY_BUNDLE.manifest);
+      script.onerror = reject;
+      document.head.append(script);
+    })
+  : fetch("scenes.json").then((r) => r.json());
+loadManifest.then((data) => {
+  sounds = Object.fromEntries(Object.entries(data.sounds || {}).filter(([, s]) => s.lyrics));
+  for (const [id, s] of Object.entries(sounds)) $("song").append(new Option(s.label, id));
+  loadSong();
+});
+</script>
+</body>
+</html>

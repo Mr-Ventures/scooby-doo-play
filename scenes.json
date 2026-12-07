@@ -1,0 +1,526 @@
+{
+  "title": "Scooby-Doo: Moonscar Island",
+  "videos": {
+    "moonlit-castle": {
+      "file": "videos/moonlit-castle.mp4",
+      "loop": true,
+      "start": 600,
+      "duration": 180,
+      "crossfade": 4,
+      "description": "Blue moonlit castle seen through stone arches, calm night ambience.",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=3URIdv-YWgk",
+        "title": "Medieval Castle Moonlit Night | Gothic Window Ambience",
+        "channel": "Nightfall Kingdom Ambience"
+      }
+    },
+    "countdown": {
+      "file": "videos/countdown.mp4",
+      "loop": false,
+      "description": "The 1969 Scooby-Doo, Where Are You! opening in HD. The film-leader countdown appears as a framed inset at 30, has 15 left when the opening ends, grows to full screen from 15 to 10, and beeps louder each second.",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=1y6B8k4lzkQ",
+        "title": "1 Minute Old Vintage Movie COUNTDOWN",
+        "channel": "The Countdown Tube"
+      },
+      "leader": {
+        "zeroAt": 62.6,
+        "secondsPerNumber": 1.04,
+        "beepFrom": 15,
+        "beepVolumeStart": 0.07,
+        "beepVolumeEnd": 0.45,
+        "projectorVolume": 0.12
+      },
+      "main": {
+        "url": "https://www.youtube.com/watch?v=6K98-E4asNQ",
+        "title": "Scooby-Doo, Where Are You! - 4K (1969-1970) CBS - Opening credits",
+        "channel": "Classic TV Zone",
+        "insetWidth": 560,
+        "showAt": 30,
+        "growFrom": 15,
+        "fullAt": 10,
+        "holdEnd": 1.5
+      }
+    },
+    "wb-herald": {
+      "file": "videos/wb-herald.mp4",
+      "loop": false,
+      "description": "Warner Bros. intro, linked in the play notes.",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=Xe9oVbbgp44"
+      }
+    },
+    "french-quarter-morning": {
+      "file": "videos/french-quarter-morning.mp4",
+      "loop": true,
+      "start": 600,
+      "duration": 180,
+      "crossfade": 4,
+      "description": "Sunny French Quarter balcony with jazz and birds.",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=EeNhiG4tP_s",
+        "title": "Mardi Gras Morning in New Orleans Ambience - Jazz & Birds on a French Quarter Balcony",
+        "channel": "Mystical Ambience"
+      }
+    },
+    "bayou-dusk": {
+      "file": "videos/bayou-dusk.mp4",
+      "loop": true,
+      "start": 600,
+      "duration": 180,
+      "crossfade": 4,
+      "description": "Louisiana swamp at dusk: cypress, moss, a cabin on stilts, frogs and insects.",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=MD285yzjSaM",
+        "title": "Dusk in the Louisiana Swamp | Night Bayou Sounds for Sleep (4 Hours)",
+        "channel": "Louisiana Swamp Sounds"
+      }
+    },
+    "hearth-kitchen": {
+      "file": "videos/hearth-kitchen.mp4",
+      "loop": true,
+      "start": 600,
+      "duration": 180,
+      "crossfade": 4,
+      "description": "Warm, cozy hearth kitchen: crackling fire and a softly bubbling stew.",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=hTW_DM2AhVI",
+        "title": "Cozy Rural Kitchen Ambience | Snow Storm, Crackling Wood Fire and Softly Bubbling Stew",
+        "channel": "SnugglesCat"
+      }
+    },
+    "candlelit-dining-room": {
+      "file": "videos/candlelit-dining-room.mp4",
+      "loop": true,
+      "start": 600,
+      "duration": 180,
+      "crossfade": 4,
+      "description": "Empty candlelit castle dining room with a fireplace and moonlit windows.",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=rPgYQ4cDUeQ",
+        "title": "A Candlelit Dinner in an Enchanted Castle | Gothic Medieval Ambience",
+        "channel": "Ebonwood Ambience"
+      }
+    },
+    "spooky-forest-night": {
+      "file": "videos/spooky-forest-night.mp4",
+      "loop": true,
+      "start": 600,
+      "duration": 180,
+      "crossfade": 4,
+      "description": "Dark, misty forest at night with eerie night sounds.",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=dxPgHs7CEQA",
+        "title": "DARK SPOOKY FOREST AT NIGHT | NIGHT FOREST SOUNDS, EERIE",
+        "channel": "AMBIENT METHOD"
+      }
+    },
+    "haunted-crypt": {
+      "file": "videos/haunted-crypt.mp4",
+      "loop": true,
+      "start": 600,
+      "duration": 180,
+      "crossfade": 4,
+      "description": "Torch-lit stone tunnel and crypt with dark ambient drones.",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=lnJNkjORboc",
+        "title": "Haunted Crypt Sounds | Dark Ambient",
+        "channel": "The Guild of Ambience"
+      }
+    },
+    "full-moon-night": {
+      "file": "videos/full-moon-night.mp4",
+      "loop": true,
+      "start": 600,
+      "duration": 180,
+      "crossfade": 4,
+      "description": "Full moon over a spooky village with werewolf-night ambience.",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=nLGBUxO6dFg",
+        "title": "The Full Moon Is Here! | Werewolf Ambience | HORROR AMBIENCE | 4 Hours | 4K",
+        "channel": "Mystical Soundscapes"
+      }
+    },
+    "bayou-sunset": {
+      "file": "videos/bayou-sunset.mp4",
+      "loop": true,
+      "start": 600,
+      "duration": 180,
+      "crossfade": 4,
+      "description": "Peaceful bayou sunrises and sunsets over the cypress swamp.",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=vujBUCtRjV0",
+        "title": "Swamp Sunrises & Sunsets | 2 Hour Cajun Bayou Screensaver",
+        "channel": "Cajun Life on Screen"
+      }
+    }
+  },
+  "sounds": {
+    "ominous-knock": {
+      "file": "sounds/ominous-knock.m4a",
+      "label": "Ominous knock",
+      "kind": "sfx",
+      "start": 0,
+      "duration": 1.6,
+      "normalize": "peak",
+      "filter": "bass=g=5:f=110",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=jT8IBzGNKOU",
+        "title": "Realistic Door Knock - Sound Effect"
+      }
+    },
+    "whats-new-scooby-doo": {
+      "file": "sounds/whats-new-scooby-doo.m4a",
+      "label": "What's New Scooby-Doo (sing-along)",
+      "kind": "music",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=lG3H1-tKzmM",
+        "title": "Simple Plan - What's New Scooby Doo (Official Lyric Video)",
+        "channel": "SimplePlan"
+      },
+      "lyrics": {
+        "file": "lyrics/whats-new-scooby-doo.lrc",
+        "offset": 0,
+        "lrclibId": 10872924
+      }
+    },
+    "thriller": {
+      "file": "sounds/thriller.m4a",
+      "label": "Thriller with lyrics (3:38–4:40)",
+      "kind": "music",
+      "start": 218,
+      "duration": 62,
+      "source": {
+        "url": "https://www.youtube.com/watch?v=sO4vI8P88NM",
+        "title": "Thriller (album version)",
+        "channel": "Michael Jackson"
+      },
+      "lyrics": {
+        "file": "lyrics/thriller.lrc",
+        "offset": 218,
+        "lrclibId": 20145278
+      },
+      "stopWith": "record-scratch",
+      "fadeOut": 0
+    },
+    "running-footsteps": {
+      "file": "sounds/running-footsteps.m4a",
+      "label": "Running footsteps",
+      "kind": "sfx",
+      "duration": 4,
+      "trimSilence": true,
+      "source": {
+        "url": "https://www.youtube.com/watch?v=OpjNljjITjk",
+        "title": "Cartoon Running Sound Effects"
+      }
+    },
+    "phantom-stinger": {
+      "file": "sounds/phantom-stinger.m4a",
+      "label": "Phantom of the Opera stinger",
+      "kind": "sfx",
+      "duration": 9,
+      "trimSilence": true,
+      "source": {
+        "url": "https://www.youtube.com/watch?v=yzyxI9967qk",
+        "title": "The Phantom of the Opera: Overture (Organ Edit)",
+        "channel": "Andrew Lloyd Webber Musicals"
+      }
+    },
+    "bongo-run": {
+      "file": "sounds/bongo-run.m4a",
+      "label": "Bongo Run",
+      "kind": "sfx",
+      "source": {
+        "url": "https://www.myinstants.com/en/instant/bongo-run-sfx-43340/",
+        "title": "Bongo Run (SFX)"
+      }
+    },
+    "fog-horn": {
+      "file": "sounds/fog-horn.m4a",
+      "label": "Fog Horn",
+      "kind": "sfx",
+      "source": {
+        "url": "https://soundcloud.com/user-327276396/scooby-doo-fog-horn",
+        "title": "SCOOBY DOO FOG HORN"
+      }
+    },
+    "outro": {
+      "file": "sounds/outro.m4a",
+      "label": "Alt outro: Scooby-Doo, Where Are You? (MxPx)",
+      "kind": "music",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=qXz47OvUGN4",
+        "title": "MxPx - Scooby Doo, Where Are You?"
+      }
+    },
+    "lofi-scooby": {
+      "file": "sounds/lofi-scooby.m4a",
+      "label": "Lofi Scooby-Doo bed",
+      "kind": "ambience",
+      "loop": true,
+      "start": 60,
+      "duration": 600,
+      "source": {
+        "url": "https://www.youtube.com/watch?v=rAZERL3cvnw",
+        "title": "Lofi Scooby-Doo | FULL ALBUM | Iconic Scooby Songs - Now in Lofi",
+        "channel": "WB Kids"
+      }
+    },
+    "outro-alt": {
+      "file": "sounds/outro-alt.m4a",
+      "label": "Alt outro: What's New (First To Eleven)",
+      "kind": "music",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=atJ2H4Hkv7w",
+        "title": "\"What's New Scooby-Doo?\" - Simple Plan (Cover by First To Eleven)",
+        "channel": "First To Eleven"
+      }
+    },
+    "mystery-underscore": {
+      "file": "sounds/mystery-underscore.m4a",
+      "label": "Scooby-Doo mystery underscore",
+      "kind": "ambience",
+      "loop": true,
+      "source": {
+        "url": "https://www.youtube.com/watch?v=DnwEJb5qgMk",
+        "title": "Scooby Doo Underscore (the one you're looking for)",
+        "channel": "Underscore TV"
+      }
+    },
+    "outro-video": {
+      "file": "videos/outro-whats-new.mp4",
+      "label": "Outro: What's New, Scooby-Doo? (theme video)",
+      "kind": "music",
+      "showVideo": true,
+      "source": {
+        "url": "https://www.youtube.com/watch?v=3Fzi4lBzqIg",
+        "title": "Simple Plan - What's New, Scooby-Doo? (Cartoon's Theme Song)"
+      }
+    },
+    "record-scratch": {
+      "file": "sounds/record-scratch.m4a",
+      "label": "Record scratch",
+      "kind": "sfx",
+      "duration": 1.0,
+      "trimSilence": true,
+      "source": {
+        "url": "https://www.youtube.com/watch?v=gNHooTszyW4",
+        "title": "Record scratch Sound Effect (download)"
+      }
+    },
+    "thriller-no-lyrics": {
+      "variantOf": "thriller",
+      "label": "Thriller, no lyrics",
+      "lyrics": null
+    },
+    "whats-new-no-lyrics": {
+      "variantOf": "whats-new-scooby-doo",
+      "label": "What's New Scooby-Doo",
+      "lyrics": null
+    }
+  },
+  "cards": {
+    "welcome": {
+      "kicker": "The O'Connells · Family Entertainment",
+      "eyebrow": "Welcome",
+      "titleTop": "Scooby-Doo!",
+      "titleBottom": "Zombie Island",
+      "lines": [
+        "The curse rises at sundown.",
+        "The mystery is solved by dinner."
+      ],
+      "footer": "A Family Play"
+    },
+    "thanks": {
+      "kicker": "The O'Connells · Family Entertainment",
+      "eyebrow": "Thank you for coming",
+      "titleTop": "Scooby-Doo!",
+      "titleBottom": "Zombie Island",
+      "starring": [
+        [
+          "Mingyi",
+          "Daphne Blake"
+        ],
+        [
+          "Myles",
+          "Scooby-Doo"
+        ],
+        [
+          "Michael Paul",
+          "Shaggy Rogers"
+        ],
+        [
+          "Ventures",
+          "Fred Jones"
+        ],
+        [
+          "Mel-O",
+          "Velma Dinkley"
+        ],
+        [
+          "Seb",
+          "Jacques, the Ferryman"
+        ],
+        [
+          "Johnny",
+          "the Warner Bros. Herald"
+        ]
+      ]
+    }
+  },
+  "scenes": [
+    {
+      "id": "welcome",
+      "badge": "✦",
+      "title": "Welcome",
+      "location": "Pre-show, while guests arrive",
+      "video": "moonlit-castle",
+      "card": "welcome",
+      "cues": [
+        "The classic Scooby-Doo mystery underscore plays while guests arrive."
+      ],
+      "ambience": "mystery-underscore",
+      "ambienceVideoVolume": 0.4
+    },
+    {
+      "id": "0",
+      "title": "Countdown",
+      "location": "Pre-show",
+      "video": "countdown",
+      "cues": [
+        "The 1969 opening plays with the countdown in the corner; both end together."
+      ]
+    },
+    {
+      "id": "1",
+      "title": "Warner Bros Herald",
+      "location": "Pre-show",
+      "video": "wb-herald",
+      "cues": [
+        "TV plays the WB intro. Johnny marches out, shield up."
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Birthday, the Mechanic, Lena",
+      "location": "New Orleans, French Quarter",
+      "video": "french-quarter-morning",
+      "cues": []
+    },
+    {
+      "id": "3",
+      "title": "Moonscar Island",
+      "location": "Ferry across the bayou, then the island",
+      "video": "bayou-dusk",
+      "cues": []
+    },
+    {
+      "id": "4",
+      "title": "“Beware”",
+      "location": "Mansion kitchen",
+      "video": "hearth-kitchen",
+      "sounds": [
+        "ominous-knock"
+      ],
+      "cues": [
+        "Video of “BEWARE” appearing (no ghost).",
+        "Video with recording overlay of “BEWARE” appearing (with V as a pirate ghost).",
+        "Heavy ominous knock from offstage as Beau enters."
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Dinner",
+      "location": "Mansion dining room",
+      "video": "candlelit-dining-room",
+      "cues": []
+    },
+    {
+      "id": "6",
+      "title": "Zombie Chase & Thriller",
+      "location": "Outside at night",
+      "video": "spooky-forest-night",
+      "sounds": [
+        "whats-new-scooby-doo",
+        "thriller",
+        "thriller-no-lyrics",
+        "record-scratch",
+        "running-footsteps"
+      ],
+      "cues": [
+        "“What’s New Scooby-Doo” plays for the chase, with karaoke lyrics over the background for the sing-along.",
+        "Boombox: Thriller, 3:38 to 4:40, ending on a record scratch (stopping Thriller early also scratches).",
+        "Running-footsteps sting as Shaggy and Scooby run off."
+      ]
+    },
+    {
+      "id": "7",
+      "title": "Dolls, Werewolf, Backstory",
+      "location": "Tunnel under the island",
+      "video": "haunted-crypt",
+      "cues": [
+        "The classic Scooby-Doo mystery underscore plays softly under the tunnel ambience."
+      ],
+      "ambience": "mystery-underscore",
+      "ambienceVideoVolume": 0.6
+    },
+    {
+      "id": "8",
+      "title": "Finale",
+      "location": "Full moon over the island",
+      "video": "full-moon-night",
+      "sounds": [
+        "phantom-stinger",
+        "bongo-run"
+      ],
+      "cues": [
+        "Phantom of the Opera stinger as Jacques turns.",
+        "Bongo Run as Moonscar chases them off."
+      ]
+    },
+    {
+      "id": "9.5",
+      "title": "Final Showdown",
+      "location": "Full moon over the island",
+      "video": "full-moon-night",
+      "sounds": [
+        "bongo-run",
+        "fog-horn"
+      ],
+      "cues": [
+        "Bongo Run as Shaggy and Scooby barrel in; Fog Horn as Moonscar appears.",
+        "Video of Moonscar, Simone and Lena fading away."
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Conclusion",
+      "location": "The bayou at sunrise",
+      "video": "bayou-sunset",
+      "sounds": [
+        "outro-video",
+        "outro",
+        "outro-alt"
+      ],
+      "cues": [
+        "Lofi Scooby-Doo plays softly under the scene.",
+        "Outro: the What's New, Scooby-Doo? theme video plays on screen, then curtain call."
+      ],
+      "ambience": "lofi-scooby",
+      "ambienceVideoVolume": 0.3
+    },
+    {
+      "id": "thanks",
+      "badge": "✦",
+      "title": "Thank You",
+      "location": "After the curtain call",
+      "video": "moonlit-castle",
+      "card": "thanks",
+      "cues": [],
+      "sounds": [
+        "whats-new-no-lyrics"
+      ],
+      "autoplay": "whats-new-no-lyrics"
+    }
+  ]
+}

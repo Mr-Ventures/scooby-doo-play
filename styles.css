@@ -1,0 +1,387 @@
+:root {
+  --bg: #f6f3ee;
+  --card: #ffffff;
+  --text: #1d1b22;
+  --muted: #6a6474;
+  --border: #e2dcd2;
+  --accent: #7a3fd1;
+  --accent-soft: #efe6fb;
+  color-scheme: light;
+}
+
+/* Dark palette: used when the OS prefers dark and no theme is saved, or when "dark" is saved. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121017;
+    --card: #1c1924;
+    --text: #ece8f4;
+    --muted: #9d96ab;
+    --border: #2d2838;
+    --accent: #b48cff;
+    --accent-soft: #2a2140;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121017;
+  --card: #1c1924;
+  --text: #ece8f4;
+  --muted: #9d96ab;
+  --border: #2d2838;
+  --accent: #b48cff;
+  --accent-soft: #2a2140;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.topbar h1 { margin: 0; font-size: 1.35rem; }
+.topbar-links { display: flex; gap: 0.5rem; }
+a.chip { text-decoration: none; }
+
+main { max-width: 900px; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
+/* Leave room on the right for the mini player on wide screens. */
+body.has-mini main { margin-left: max(1.5rem, calc((100vw - 900px) / 2 - 220px)); }
+
+.hint { color: var(--muted); font-size: 0.9rem; }
+kbd {
+  padding: 0 0.35em;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--card);
+  font-size: 0.85em;
+}
+
+.chip {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+/* ---- Scene list ------------------------------------------------------------------------------ */
+
+.scene-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+
+.scene {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr;
+  gap: 0.2rem 0.9rem;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.scene:hover, .scene:focus-visible { border-color: var(--accent); transform: translateY(-1px); outline: none; }
+.scene.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+.scene-num {
+  grid-row: span 4;
+  align-self: center;
+  justify-self: center;
+  min-width: 2.6rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  text-align: center;
+}
+.scene-title { font-weight: 650; }
+.scene-meta { color: var(--muted); font-size: 0.88rem; }
+.scene-cues { margin: 0.2rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.85rem; }
+.scene.missing .scene-meta::after { content: " · video not built yet"; color: #d9534f; }
+
+.scene-sounds { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
+.sound-chip {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 600 0.8rem/1.3 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+}
+.sound-chip.playing { background: var(--accent); color: var(--card); }
+
+/* ---- Player ---------------------------------------------------------------------------------- */
+
+/* Sizes inside the player (cards, karaoke) use container units, so they scale with the mini player. */
+.player {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #000;
+  container-type: size;
+  overflow: hidden;
+}
+.player video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.player.idle { cursor: none; }
+
+.player.mini {
+  inset: auto 1rem 1rem auto;
+  width: min(44vw, 640px);
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.player.mini.idle { cursor: default; }
+
+.player-bottom, .player-corner {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: opacity 0.4s;
+  z-index: 3;
+}
+.player-bottom { left: 50%; bottom: 1.2rem; transform: translateX(-50%); flex-direction: column; }
+.player-corner { top: 1rem; right: 1rem; }
+.player-bar, .sound-bar { display: flex; align-items: center; gap: 0.5rem; }
+.sound-bar { flex-wrap: wrap; justify-content: center; }
+.player.idle .player-bar, .player.idle .player-corner { opacity: 0; pointer-events: none; }
+/* Sound cues stay clickable for the whole scene; they only dim while the other controls hide. */
+.player.idle .sound-bar { opacity: 0.55; }
+.player.idle .sound-bar:hover { opacity: 1; }
+.player-bar { transition: opacity 0.4s; }
+.player.mini .player-bottom { bottom: 0.5rem; gap: 0.3rem; }
+.player.mini .player-corner { top: 0.5rem; right: 0.5rem; gap: 0.3rem; }
+.player.mini .player-bar .ctl span, .player.mini .now-playing { display: none; }
+
+.ctl {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(18, 16, 23, 0.72);
+  color: #e6e1ef;
+  font: 500 0.8rem/1.2 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+}
+.ctl:hover { background: rgba(40, 34, 54, 0.9); }
+.ctl:disabled { opacity: 0.35; cursor: default; }
+.ctl.sound kbd {
+  margin-right: 0.35rem;
+  border-color: rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: #bdb6cc;
+}
+.ctl.sound.playing { border-color: #f5c84c; color: #f5c84c; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(245, 200, 76, 0.25); } }
+
+.now-playing {
+  padding: 0.3rem 0.7rem;
+  border-radius: 8px;
+  background: rgba(18, 16, 23, 0.55);
+  color: #bdb6cc;
+  font: 0.8rem/1.2 system-ui, -apple-system, sans-serif;
+  white-space: nowrap;
+}
+
+.player-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  color: #d8d2e4;
+  font: 1rem/1.5 ui-monospace, Menlo, monospace;
+  text-align: center;
+  white-space: pre-line;
+}
+
+/* ---- Welcome and thank-you cards (styled after the invitation) ------------------------------- */
+
+.card {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4cqh;
+  padding: 4cqh 6cqw;
+  text-align: center;
+  color: #e9e4d6;
+  background: radial-gradient(ellipse at center, rgba(8, 12, 30, 0.35) 0%, rgba(6, 9, 24, 0.82) 75%);
+  font-family: "Iowan Old Style", "Palatino", "Book Antiqua", Georgia, serif;
+}
+.card > * { opacity: 0; animation: rise 2.4s ease-out forwards; }
+.card > :nth-child(2) { animation-delay: 0.5s; }
+.card > :nth-child(3) { animation-delay: 1.1s; }
+.card > :nth-child(4) { animation-delay: 1.9s; }
+.card > :nth-child(5) { animation-delay: 2.6s; }
+.card > :nth-child(6) { animation-delay: 3.3s; }
+@keyframes rise { from { opacity: 0; transform: translateY(1.5cqh); } to { opacity: 1; transform: none; } }
+
+.card-kicker {
+  color: #f1ead2;
+  font: 700 2.4cqh/1 "Iowan Old Style", Georgia, serif;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+.card-eyebrow {
+  color: #e6c46a;
+  font: 700 4.6cqh/1.1 "Iowan Old Style", Georgia, serif;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.card-divider { display: flex; align-items: center; gap: 1.2cqw; color: #e6c46a; font-size: 1.8cqh; }
+.card-divider::before, .card-divider::after {
+  content: "";
+  width: 12cqw;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e6c46a);
+}
+.card-divider::after { transform: scaleX(-1); }
+
+.card-title {
+  margin: 0;
+  /* Line height and padding leave room for the tall letters; background-clip only paints inside the box. */
+  padding: 0.12em 0.15em 0.06em;
+  font: 900 13cqh/1.1 "Cooper Black", "Cooper Std", "Rockwell Extra Bold", "Rockwell", "Arial Black", sans-serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #fff3a6 0%, #ffd23f 38%, #ff9a1f 72%, #e8561a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.6cqh 0 #4a1d05) drop-shadow(0 0 2.5cqh rgba(255, 170, 40, 0.35));
+}
+.card-title span { display: block; }
+.card-title span + span { font-size: 0.78em; }
+
+.card-lines { font-style: italic; font-size: 3.4cqh; line-height: 1.45; color: #d9d3c4; }
+.card-footer {
+  font: 700 2.8cqh/1 "Iowan Old Style", Georgia, serif;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: #e6c46a;
+}
+.card-footer.green { font-style: italic; font-weight: 400; letter-spacing: 0.04em; text-transform: none; color: #9fdc8e; font-size: 3.2cqh; }
+
+.card-starring {
+  display: grid;
+  grid-template-columns: auto auto;
+  /* The column gap matches the space after "as", so "as" sits evenly between name and role. */
+  gap: 0.8cqh 0.9cqw;
+  font-size: 2.9cqh;
+}
+.card-starring dt { text-align: right; font-family: system-ui, -apple-system, sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #f4f0e6; }
+.card-starring dd { margin: 0; text-align: left; font-style: italic; color: #cfc8b8; }
+.card-starring dd::before { content: "as"; margin-right: 0.9cqw; color: #e6c46a; font-size: 0.8em; }
+
+/* Gentle ambient motion once everything has faded in. */
+.card .card-title { animation: rise 2.4s ease-out forwards, glow 6s ease-in-out 3s infinite; }
+@keyframes glow { 50% { filter: drop-shadow(0 0.6cqh 0 #4a1d05) drop-shadow(0 0 4.5cqh rgba(255, 190, 60, 0.6)); } }
+
+/* ---- Karaoke --------------------------------------------------------------------------------- */
+
+.karaoke {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18cqh;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5cqh;
+  padding: 0 5cqw;
+  text-align: center;
+  pointer-events: none;
+}
+/* Both rows use the big lyric font; the row waiting its turn is slightly dimmed. */
+.karaoke-row {
+  min-height: 1.15em;
+  font: 900 6.5cqh/1.15 "Cooper Black", "Rockwell Extra Bold", "Arial Black", system-ui, sans-serif;
+  text-shadow: 0 0.4cqh 0 #000, 0 0 2cqh rgba(0, 0, 0, 0.85);
+  opacity: 0.8;
+  transition: opacity 0.3s;
+}
+.karaoke-row.singing { opacity: 1; }
+.karaoke-row.enter { animation: lyric-in 0.35s ease-out; }
+.karaoke-lead {
+  min-height: 1.2em;
+  font: 900 4cqh/1.2 system-ui, sans-serif;
+  letter-spacing: 0.4em;
+  color: #ffd23f;
+  text-shadow: 0 0.3cqh 0 #000;
+}
+@keyframes lyric-in { from { opacity: 0; transform: translateY(2cqh) scale(0.96); } }
+
+/* Each word: white base text, with a gold copy on top revealed left to right by --p (0 to 1). */
+.word { position: relative; display: inline-block; color: #fff; white-space: pre; }
+.word::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: #ffd23f;
+  clip-path: inset(0 calc((1 - var(--p, 0)) * 100%) 0 0);
+}
+.word.active { animation: bounce 0.35s ease-out; }
+@keyframes bounce { 40% { transform: translateY(-1.2cqh) scale(1.06); } }
+
+/* ---- Brightness slider ----------------------------------------------------------------------- */
+
+.brightness {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.brightness input { width: 6.5rem; accent-color: #f5c84c; }
+.player.mini .brightness input { width: 4rem; }
+
+/* Progress ring on each sound button: fills clockwise while the cue plays. */
+.ring {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.4em;
+  vertical-align: -0.12em;
+  border-radius: 50%;
+  background: conic-gradient(currentColor calc(var(--progress, 0) * 1turn), transparent 0);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  opacity: 0.85;
+}
+
+/* A cue whose file isn't built yet stays clickable (a click retries), just faded. */
+.sound-chip.missing, .ctl.sound.missing { opacity: 0.6; border-style: dashed; }
+
+/* A cue shown on screen while it plays (such as a theme-song video), over the scene's background. */
+.cue-video {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
