@@ -13,6 +13,10 @@ let shownIndex = -1; // the scene last shown in the player, reset when the playe
 let mode = "full"; // "full" or "mini"
 let idleTimer = 0;
 let lastFullscreenExit = 0;
+// The background currently playing: the <video> element, or a YouTube player (YTMedia) when the
+// built file isn't on this server, as on the public GitHub Pages copy.
+let bg = video;
+let bgYT = null;
 
 // ---- Theme -------------------------------------------------------------------------------------
 
@@ -70,6 +74,30 @@ function fileExists(path) {
   return existsCache.get(path);
 }
 
+// On the public copy the built media isn't there, so each missing video or sound plays from its
+// YouTube source instead. Filled in at start-up; empty when opened from disk.
+const missingFiles = new Set();
+function checkMissing() {
+  if (FROM_DISK) return Promise.resolve();
+  const files = new Set([
+    ...Object.values(manifest.videos).map((v) => v.file),
+    ...Object.values(manifest.sounds).map((s) => s.file),
+  ].filter(Boolean));
+  return Promise.all([...files].map((file) => fileExists(file).then((ok) => ok || missingFiles.add(file))));
+}
+
+// The YouTube section to play in place of a missing video or sound, or null.
+function youtubeFallback(spec, isVideo) {
+  if (FROM_DISK || typeof YTMedia === "undefined" || !spec || !missingFiles.has(spec.file)) return null;
+  // The countdown is built from the 1969 opening plus a film leader; online it plays the opening.
+  const source = isVideo && spec.main?.url ? spec.main : spec.source;
+  const id = youtubeId(source?.url);
+  if (!id) return null;
+  const start = source === spec.source ? spec.start || 0 : 0;
+  const end = !isVideo && spec.duration ? start + spec.duration : null;
+  return { id, start, end, key: `${id}@${start}` };
+}
+
 // ---- Scene list --------------------------------------------------------------------------------
 
 function renderList() {
@@ -113,7 +141,7 @@ function renderList() {
     li.append(item);
     list.append(li);
 
-    if (info) fileExists(info.file).then((ok) => ok || item.classList.add("missing"));
+    if (info) fileExists(info.file).then((ok) => ok || youtubeFallback(info, true) || item.classList.add("missing"));
     else item.classList.add("missing");
   });
 }
@@ -150,6 +178,7 @@ function openScene(index) {
 
 function closePlayer() {
   video.pause();
+  useYouTubeBackground(null);
   stopAllSounds();
   player.hidden = true;
   shownIndex = -1;
@@ -175,7 +204,7 @@ $("close").addEventListener("click", closePlayer);
 if (document.pictureInPictureEnabled) {
   $("pip").addEventListener("click", () => {
     if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
-    else video.requestPictureInPicture().then(() => setMode("mini")).catch(() => {});
+    else if (bg === video) video.requestPictureInPicture().then(() => setMode("mini")).catch(() => {});
   });
 } else {
   $("pip").hidden = true;
@@ -215,9 +244,21 @@ function showScene(index) {
   }
 
   if (!info) {
+    useYouTubeBackground(null);
     showMessage(`Scene ${scene.id} has no video in scenes.json.`);
     return;
   }
+
+  const fallback = youtubeFallback(info, true);
+  if (fallback) {
+    message.hidden = true;
+    useYouTubeBackground(fallback, info.loop !== false);
+    bg.play().catch(() => {});
+    updateVolumes();
+    wakeControls();
+    return;
+  }
+  useYouTubeBackground(null);
 
   video.loop = info.loop !== false;
   // Adjacent scenes that share a video keep playing without a restart.
@@ -228,6 +269,33 @@ function showScene(index) {
   }
   video.play().catch(() => {});
   wakeControls();
+}
+
+// Switch the background to a YouTube player for `fallback` (reusing the one already playing the
+// same video), or back to the <video> element when `fallback` is null.
+function useYouTubeBackground(fallback, loop) {
+  if (!fallback) {
+    if (bgYT) { bgYT.destroy(); bgYT = null; }
+    video.hidden = false;
+    bg = video;
+    return;
+  }
+  if (!bgYT || bgYT.key !== fallback.key) {
+    bgYT?.destroy();
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    bgYT = new YTMedia($("yt-bg"), fallback.id, { start: fallback.start, loop });
+    bgYT.key = fallback.key;
+    bgYT.addEventListener("error", () => {
+      message.textContent = "This scene's video can't play here (YouTube doesn't allow it to be embedded).";
+      message.hidden = false;
+    });
+  }
+  bgYT.loop = loop;
+  bgYT.muted = video.muted;
+  video.hidden = true;
+  bg = bgYT;
 }
 
 function showMessage(text) {
@@ -291,7 +359,13 @@ function getAudio(id) {
   if (!audios.has(id)) {
     const spec = manifest.sounds[id];
     let audio;
-    if (spec.showVideo) {
+    const fallback = youtubeFallback(spec, false);
+    if (fallback) {
+      // Cue players sit in a small box in the corner while they play; a "showVideo" cue fills the screen.
+      audio = new YTMedia($("yt-cues"), fallback.id, {
+        start: fallback.start, end: fallback.end, className: spec.showVideo ? "yt-cue-video" : "yt-cue",
+      });
+    } else if (spec.showVideo) {
       audio = el("video", "cue-video");
       audio.playsInline = true;
       audio.hidden = true;
@@ -305,13 +379,17 @@ function getAudio(id) {
     }
     audio.preload = "auto";
     audio.loop = Boolean(manifest.sounds[id].loop);
-    audio.addEventListener("ended", () => onSoundStopped(id));
+    // A cue with "stopWith" (Thriller) ends on that sound even when it runs out on its own.
+    audio.addEventListener("ended", () => (manifest.sounds[id].stopWith ? finishSound(id) : onSoundStopped(id)));
     audio.addEventListener("error", () => {
       // Forget the broken element so the next click tries the file again (it may be built by then).
       audios.delete(id);
       if (audio.tagName === "VIDEO") audio.remove();
+      audio.destroy?.();
       onSoundStopped(id);
-      showToast(`Sound not built yet: python3 scripts/build_media.py ${id}`);
+      showToast(FROM_DISK || ["localhost", "127.0.0.1"].includes(location.hostname)
+        ? `Sound not built yet: python3 scripts/build_media.py ${id}`
+        : "This sound isn't available in the online version.");
     });
     audios.set(id, audio);
   }
@@ -417,7 +495,7 @@ function updateVolumes() {
   const playing = [...audios.keys()].filter((id) => isCue(id) && isPlaying(id));
   const level = playing.some((id) => manifest.sounds[id].kind === "music") ? 0 : playing.length ? DUCK : 1;
   const base = ambienceId ? scene.ambienceVideoVolume ?? 0.3 : 1;
-  rampVolume(video, base * level);
+  rampVolume(bg, base * level);
   const bed = ambienceId && audios.get(ambienceId);
   if (bed) rampVolume(bed, level);
 }
@@ -437,7 +515,7 @@ function showToast(text) {
   message.textContent = text;
   message.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { if (video.getAttribute("src")) message.hidden = true; }, 3500);
+  toastTimer = setTimeout(() => { if (video.getAttribute("src") || bg !== video) message.hidden = true; }, 3500);
 }
 
 function makeSoundButton(id, className, shortcut) {
@@ -454,6 +532,7 @@ function makeSoundButton(id, className, shortcut) {
   });
   // Flag (but never disable) a cue whose file isn't built yet; a click still retries it.
   fileExists(manifest.sounds[id].file).then((ok) => {
+    ok = ok || Boolean(youtubeFallback(manifest.sounds[id], false));
     button.classList.toggle("missing", !ok);
     if (!ok) button.title = `Not built yet: python3 scripts/build_media.py ${id}`;
   });
@@ -621,6 +700,7 @@ function tickKaraoke() {
 
 function toggleMute() {
   video.muted = !video.muted;
+  if (bgYT) bgYT.muted = video.muted;
   $("mute").textContent = video.muted ? "Unmute" : "Mute";
 }
 
@@ -638,7 +718,7 @@ $("mute").addEventListener("click", toggleMute);
 // Brightness: a CSS filter on the video, remembered across reloads. Cards and lyrics aren't affected.
 const brightness = $("brightness");
 function applyBrightness(value) {
-  video.style.filter = Number(value) === 1 ? "" : `brightness(${value})`;
+  video.style.filter = $("yt-bg").style.filter = Number(value) === 1 ? "" : `brightness(${value})`;
 }
 brightness.value = localStorage.getItem("brightness") || "1";
 applyBrightness(brightness.value);
@@ -663,7 +743,7 @@ document.addEventListener("keydown", (event) => {
       if (mode === "full") setMode("mini");
       else closePlayer();
       break;
-    case " ": video.paused ? video.play() : video.pause(); break;
+    case " ": bg.paused ? bg.play() : bg.pause(); break;
     case "m": case "M": toggleMute(); break;
     case "f": case "F": setMode(mode === "mini" ? "full" : "mini"); break;
     default:
@@ -695,6 +775,10 @@ document.addEventListener("keydown", (event) => {
       $("play-title").textContent = data.title;
       document.title = `${data.title} · Scenes`;
     }
+    return checkMissing();
+  })
+  .then(() => {
+    const data = manifest;
     renderList();
     // Rehearsal links: #scene=<id> opens the player on that scene, &mode=mini uses the mini
     // player, and &sound=<id> starts a cue. Browsers block automatic full screen here.

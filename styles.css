@@ -385,3 +385,15 @@ kbd {
   object-fit: contain;
   background: #000;
 }
+
+/* YouTube fallback (youtube.js): used when a built video or sound isn't on the server, as on
+   the public copy of the site. Clicks pass through to the player's own controls. */
+.yt-bg, .yt-cues { position: absolute; inset: 0; pointer-events: none; }
+.yt-bg .yt-box { position: absolute; inset: 0; background: #000; }
+.yt-box iframe { width: 100%; height: 100%; border: 0; display: block; }
+.yt-cues .yt-box { position: absolute; visibility: hidden; }
+.yt-cues .yt-box.on { visibility: visible; }
+.yt-cue { left: 1rem; top: 1rem; width: 240px; height: 135px; border-radius: 8px; overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
+.player.mini .yt-cue { width: 120px; height: 68px; left: 0.5rem; top: 0.5rem; }
+.yt-cue-video { inset: 0; background: #000; }

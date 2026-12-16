@@ -1,0 +1,151 @@
+// YouTube fallback for the public copy of the site. The built videos and sounds stay on the
+// family's computer (they are never published), so when a file isn't there the site plays the
+// same section straight from YouTube with its official embedded player instead.
+//
+// YTMedia wraps one embedded player in the small part of the HTMLMediaElement interface that
+// app.js uses: play(), pause(), currentTime, duration, paused, volume, muted, loop, and the
+// "ended" and "error" events. currentTime and duration count from the section's start.
+
+const YT_API = new Promise((resolve) => {
+  const previous = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = () => {
+    previous?.();
+    resolve(window.YT);
+  };
+  const script = document.createElement("script");
+  script.src = "https://www.youtube.com/iframe_api";
+  document.head.append(script);
+});
+
+// The 11-character id of a YouTube watch or short link, or null for any other URL.
+function youtubeId(url) {
+  const m = String(url || "").match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+
+class YTMedia extends EventTarget {
+  // host: element the player goes in. options: start and end in seconds (end optional), loop.
+  constructor(host, videoId, { start = 0, end = null, loop = false, className = "" } = {}) {
+    super();
+    this.videoId = videoId;
+    this.start = start;
+    this.end = end;
+    this.loop = loop;
+    this.paused = true;
+    this.preload = "auto";
+    this.failed = false;
+    this._volume = 1;
+    this._muted = false;
+    this._pending = 0; // section time to seek to before the next play
+    this._seek = true; // seek before the next play (the first play, or after currentTime is set)
+    this.box = document.createElement("div");
+    this.box.className = `yt-box ${className}`.trim();
+    const slot = document.createElement("div");
+    this.box.append(slot);
+    host.append(this.box);
+
+    this.ready = YT_API.then((YT) => new Promise((resolve) => {
+      this.player = new YT.Player(slot, {
+        videoId,
+        width: "100%",
+        height: "100%",
+        playerVars: {
+          start: Math.floor(start), autoplay: 0, controls: 0, disablekb: 1, fs: 0,
+          iv_load_policy: 3, playsinline: 1, rel: 0, modestbranding: 1,
+        },
+        events: {
+          onReady: () => {
+            this._applyVolume();
+            resolve(this.player);
+          },
+          onStateChange: (event) => this._onState(event.data),
+          onError: () => {
+            this.failed = true;
+            this.paused = true;
+            this.box.classList.remove("on");
+            this.dispatchEvent(new Event("error"));
+            resolve(this.player);
+          },
+        },
+      });
+    }));
+    this._timer = setInterval(() => this._checkEnd(), 200);
+  }
+
+  get currentTime() {
+    const t = this.player?.getCurrentTime?.();
+    return typeof t === "number" ? Math.max(0, t - this.start) : this._pending;
+  }
+
+  set currentTime(value) {
+    this._pending = value;
+    this._seek = true;
+  }
+
+  // NaN until the player knows the video's length, like a media element before its metadata.
+  get duration() {
+    if (this.end != null) return this.end - this.start;
+    const total = this.player?.getDuration?.();
+    return total ? total - this.start : NaN;
+  }
+
+  get volume() { return this._volume; }
+  set volume(value) { this._volume = Math.min(1, Math.max(0, value)); this._applyVolume(); }
+  get muted() { return this._muted; }
+  set muted(value) { this._muted = Boolean(value); this._applyVolume(); }
+
+  _applyVolume() {
+    if (!this.player?.setVolume) return;
+    this.player.setVolume(Math.round(this._volume * 100));
+    if (this._muted) this.player.mute(); else this.player.unMute();
+  }
+
+  play() {
+    if (this.failed) return Promise.reject(new Error("YouTube video unavailable"));
+    this.paused = false;
+    this.box.classList.add("on");
+    return this.ready.then(() => {
+      if (this.paused || this.failed) return;
+      if (this._seek) this.player.seekTo(this.start + this._pending, true);
+      this._seek = false;
+      this._pending = 0;
+      this._applyVolume();
+      this.player.playVideo();
+    });
+  }
+
+  pause() {
+    this.paused = true;
+    this.box.classList.remove("on");
+    this.player?.pauseVideo?.();
+  }
+
+  destroy() {
+    clearInterval(this._timer);
+    this.paused = true;
+    try { this.player?.destroy?.(); } catch {}
+    this.box.remove();
+  }
+
+  _onState(state) {
+    if (state === 0) this._reachedEnd(); // YT.PlayerState.ENDED
+  }
+
+  _checkEnd() {
+    if (this.paused || this.end == null || !this.player?.getCurrentTime) return;
+    if (this.player.getCurrentTime() >= this.end) this._reachedEnd();
+  }
+
+  _reachedEnd() {
+    if (this.paused) return;
+    if (this.loop) {
+      this.player.seekTo(this.start, true);
+      this.player.playVideo();
+      return;
+    }
+    this.paused = true;
+    this.player.pauseVideo();
+    this.box.classList.remove("on");
+    this.dispatchEvent(new Event("ended"));
+  }
+}
