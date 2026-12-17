@@ -164,6 +164,8 @@ class YTMedia extends EventTarget {
   }
 
   _onState(state) {
+    // Turn off YouTube's automatic captions, which would show over the scene.
+    if (state === 1) { try { this.player.unloadModule("captions"); this.player.unloadModule("cc"); } catch {} }
     if (state === 0) this._reachedEnd(); // YT.PlayerState.ENDED
   }
 
