@@ -291,6 +291,7 @@ function useYouTubeBackground(fallback, loop) {
     bgYT.key = fallback.key;
     bgYT.addEventListener("soundblocked", () => showToast("Click anywhere to turn the sound on."));
     bgYT.addEventListener("error", () => {
+      message.classList.remove("toast");
       message.textContent = "This scene's video can't play here (YouTube doesn't allow it to be embedded).";
       message.hidden = false;
     });
@@ -302,6 +303,7 @@ function useYouTubeBackground(fallback, loop) {
 }
 
 function showMessage(text) {
+  message.classList.remove("toast");
   video.removeAttribute("src");
   video.load();
   message.textContent = text;
@@ -516,6 +518,7 @@ function rampVolume(media, target) {
 
 let toastTimer = 0;
 function showToast(text) {
+  message.classList.add("toast");
   message.textContent = text;
   message.hidden = false;
   clearTimeout(toastTimer);

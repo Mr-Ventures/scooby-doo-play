@@ -243,13 +243,13 @@ kbd {
 
 .card-kicker {
   color: #f1ead2;
-  font: 700 2.4cqh/1 "Iowan Old Style", Georgia, serif;
+  font: 700 min(2.4cqh, 3.6cqw)/1.2 "Iowan Old Style", Georgia, serif;
   letter-spacing: 0.25em;
   text-transform: uppercase;
 }
 .card-eyebrow {
   color: #e6c46a;
-  font: 700 4.6cqh/1.1 "Iowan Old Style", Georgia, serif;
+  font: 700 min(4.6cqh, 7cqw)/1.1 "Iowan Old Style", Georgia, serif;
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
@@ -266,7 +266,7 @@ kbd {
   margin: 0;
   /* Line height and padding leave room for the tall letters; background-clip only paints inside the box. */
   padding: 0.12em 0.15em 0.06em;
-  font: 900 13cqh/1.1 "Cooper Black", "Cooper Std", "Rockwell Extra Bold", "Rockwell", "Arial Black", sans-serif;
+  font: 900 min(13cqh, 15cqw)/1.1 "Cooper Black", "Cooper Std", "Rockwell Extra Bold", "Rockwell", "Arial Black", sans-serif;
   letter-spacing: 0.01em;
   text-transform: uppercase;
   background: linear-gradient(180deg, #fff3a6 0%, #ffd23f 38%, #ff9a1f 72%, #e8561a 100%);
@@ -278,21 +278,21 @@ kbd {
 .card-title span { display: block; }
 .card-title span + span { font-size: 0.78em; }
 
-.card-lines { font-style: italic; font-size: 3.4cqh; line-height: 1.45; color: #d9d3c4; }
+.card-lines { font-style: italic; font-size: min(3.4cqh, 5.2cqw); line-height: 1.45; color: #d9d3c4; }
 .card-footer {
-  font: 700 2.8cqh/1 "Iowan Old Style", Georgia, serif;
+  font: 700 min(2.8cqh, 4.2cqw)/1.2 "Iowan Old Style", Georgia, serif;
   letter-spacing: 0.4em;
   text-transform: uppercase;
   color: #e6c46a;
 }
-.card-footer.green { font-style: italic; font-weight: 400; letter-spacing: 0.04em; text-transform: none; color: #9fdc8e; font-size: 3.2cqh; }
+.card-footer.green { font-style: italic; font-weight: 400; letter-spacing: 0.04em; text-transform: none; color: #9fdc8e; font-size: min(3.2cqh, 4.8cqw); }
 
 .card-starring {
   display: grid;
   grid-template-columns: auto auto;
   /* The column gap matches the space after "as", so "as" sits evenly between name and role. */
   gap: 0.8cqh 0.9cqw;
-  font-size: 2.9cqh;
+  font-size: min(2.9cqh, 4.4cqw);
 }
 .card-starring dt { text-align: right; font-family: system-ui, -apple-system, sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #f4f0e6; }
 .card-starring dd { margin: 0; text-align: left; font-style: italic; color: #cfc8b8; }
@@ -321,7 +321,7 @@ kbd {
 /* Both rows use the big lyric font; the row waiting its turn is slightly dimmed. */
 .karaoke-row {
   min-height: 1.15em;
-  font: 900 6.5cqh/1.15 "Cooper Black", "Rockwell Extra Bold", "Arial Black", system-ui, sans-serif;
+  font: 900 min(6.5cqh, 8cqw)/1.15 "Cooper Black", "Rockwell Extra Bold", "Arial Black", system-ui, sans-serif;
   text-shadow: 0 0.4cqh 0 #000, 0 0 2cqh rgba(0, 0, 0, 0.85);
   opacity: 0.8;
   transition: opacity 0.3s;
@@ -389,14 +389,31 @@ kbd {
 /* YouTube fallback (youtube.js): used when a built video or sound isn't on the server, as on
    the public copy of the site. Clicks pass through to the player's own controls. */
 .yt-bg, .yt-cues { position: absolute; inset: 0; pointer-events: none; }
-.yt-bg .yt-box { position: absolute; inset: 0; background: #000; }
-.yt-box iframe { width: 100%; height: 100%; border: 0; display: block; }
-.yt-cues .yt-box { position: absolute; visibility: hidden; }
-.yt-cues .yt-box.on { visibility: visible; }
-.yt-cue { left: 1rem; top: 1rem; width: 240px; height: 135px; border-radius: 8px; overflow: hidden;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
-.player.mini .yt-cue { width: 120px; height: 68px; left: 0.5rem; top: 0.5rem; }
-.yt-cue-video { inset: 0; background: #000; }
+.yt-bg { z-index: 0; }
+.yt-bg .yt-box { position: absolute; inset: 0; overflow: hidden; background: #000; }
+/* Fill the screen like object-fit: cover, on any screen shape, and crop a little more so
+   YouTube's title bar and logo fall outside the picture. */
+.yt-bg iframe {
+  position: absolute; left: 50%; top: 50%; border: 0;
+  width: max(100cqw, 177.78cqh); height: max(100cqh, 56.25cqw);
+  transform: translate(-50%, -50%) scale(1.3);
+}
+/* Sound cues play in small players tucked behind the background, so only the sound is noticed.
+   A "showVideo" cue (the theme video) is shown on top, fitted to the screen. */
+.yt-cues { z-index: -1; }
+.yt-cues .yt-box { position: absolute; left: 0; top: 0; width: 200px; height: 113px; }
+.yt-box iframe { border: 0; display: block; }
+.yt-cues .yt-box iframe { width: 100%; height: 100%; }
+.yt-cues:has(.yt-cue-video.on) { z-index: 2; }
+.yt-cues .yt-cue-video { visibility: hidden; }
+.yt-cues .yt-cue-video.on { visibility: visible; inset: 0; width: 100%; height: 100%; background: #000; }
+
+/* Short notes ("Click anywhere to turn the sound on") show as a small pill near the top. */
+.player-message.toast {
+  inset: auto auto auto 50%; top: 1rem; transform: translateX(-50%); z-index: 4; padding: 0.4rem 0.9rem;
+  border-radius: 999px; background: rgba(18, 16, 23, 0.8); font: 500 0.85rem/1.3 system-ui, sans-serif;
+  white-space: nowrap; pointer-events: none;
+}
 
 /* Elements with the hidden attribute stay hidden even when a rule above gives them a display
    (the card's dark gradient used to cover every scene's video). */
