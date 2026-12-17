@@ -397,3 +397,7 @@ kbd {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
 .player.mini .yt-cue { width: 120px; height: 68px; left: 0.5rem; top: 0.5rem; }
 .yt-cue-video { inset: 0; background: #000; }
+
+/* Elements with the hidden attribute stay hidden even when a rule above gives them a display
+   (the card's dark gradient used to cover every scene's video). */
+[hidden] { display: none !important; }
