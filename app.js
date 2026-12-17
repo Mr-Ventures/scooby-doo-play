@@ -287,6 +287,7 @@ function useYouTubeBackground(fallback, loop) {
     video.load();
     bgYT = new YTMedia($("yt-bg"), fallback.id, { start: fallback.start, loop });
     bgYT.key = fallback.key;
+    bgYT.addEventListener("soundblocked", () => showToast("Click anywhere to turn the sound on."));
     bgYT.addEventListener("error", () => {
       message.textContent = "This scene's video can't play here (YouTube doesn't allow it to be embedded).";
       message.hidden = false;
@@ -365,6 +366,7 @@ function getAudio(id) {
       audio = new YTMedia($("yt-cues"), fallback.id, {
         start: fallback.start, end: fallback.end, className: spec.showVideo ? "yt-cue-video" : "yt-cue",
       });
+      audio.addEventListener("soundblocked", () => showToast("Click anywhere to turn the sound on."));
     } else if (spec.showVideo) {
       audio = el("video", "cue-video");
       audio.playsInline = true;

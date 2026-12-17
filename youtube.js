@@ -23,6 +23,19 @@ function youtubeId(url) {
   return m ? m[1] : null;
 }
 
+// Browsers may refuse to start a video with sound when the click that asked for it was a while
+// ago (the player loads first). Such a player is started muted instead, and the next click or
+// key press anywhere on the page turns its sound on.
+const mutedForAutoplay = new Set();
+function restoreSound() {
+  for (const media of mutedForAutoplay) {
+    if (!media.paused && !media._muted) media.player?.unMute?.();
+  }
+  mutedForAutoplay.clear();
+}
+document.addEventListener("pointerdown", restoreSound, true);
+document.addEventListener("keydown", restoreSound, true);
+
 class YTMedia extends EventTarget {
   // host: element the player goes in. options: start and end in seconds (end optional), loop.
   constructor(host, videoId, { start = 0, end = null, loop = false, className = "" } = {}) {
@@ -111,10 +124,25 @@ class YTMedia extends EventTarget {
       this._pending = 0;
       this._applyVolume();
       this.player.playVideo();
+      clearTimeout(this._startCheck);
+      this._startCheck = setTimeout(() => this._ensureStarted(), 1500);
     });
   }
 
+  // If the browser blocked playback with sound, play muted and wait for the next click.
+  _ensureStarted() {
+    if (this.paused || this.failed || !this.player?.getPlayerState) return;
+    const state = this.player.getPlayerState();
+    if (state === 1 || state === 3) return; // playing or buffering
+    this.player.mute();
+    this.player.playVideo();
+    mutedForAutoplay.add(this);
+    this.dispatchEvent(new Event("soundblocked"));
+  }
+
   pause() {
+    clearTimeout(this._startCheck);
+    mutedForAutoplay.delete(this);
     this.paused = true;
     this.box.classList.remove("on");
     this.player?.pauseVideo?.();
