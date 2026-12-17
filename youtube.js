@@ -64,7 +64,7 @@ class YTMedia extends EventTarget {
         height: "100%",
         playerVars: {
           start: Math.floor(start), autoplay: 0, controls: 0, disablekb: 1, fs: 0,
-          iv_load_policy: 3, playsinline: 1, rel: 0, modestbranding: 1,
+          iv_load_policy: 3, cc_load_policy: 0, playsinline: 1, rel: 0, modestbranding: 1,
         },
         events: {
           onReady: () => {
@@ -125,7 +125,8 @@ class YTMedia extends EventTarget {
       this._applyVolume();
       this.player.playVideo();
       clearTimeout(this._startCheck);
-      this._startCheck = setTimeout(() => this._ensureStarted(), 1500);
+      this._checks = 0;
+      this._startCheck = setTimeout(() => this._ensureStarted(), 1000);
     });
   }
 
@@ -133,7 +134,12 @@ class YTMedia extends EventTarget {
   _ensureStarted() {
     if (this.paused || this.failed || !this.player?.getPlayerState) return;
     const state = this.player.getPlayerState();
-    if (state === 1 || state === 3) return; // playing or buffering
+    if (state === 1) return; // playing
+    // Still loading (unstarted or buffering): a new player can take a few seconds to start.
+    if ((state === -1 || state === 3) && ++this._checks < 8) {
+      this._startCheck = setTimeout(() => this._ensureStarted(), 1000);
+      return;
+    }
     this.player.mute();
     this.player.playVideo();
     mutedForAutoplay.add(this);
@@ -150,6 +156,8 @@ class YTMedia extends EventTarget {
 
   destroy() {
     clearInterval(this._timer);
+    clearTimeout(this._startCheck);
+    mutedForAutoplay.delete(this);
     this.paused = true;
     try { this.player?.destroy?.(); } catch {}
     this.box.remove();

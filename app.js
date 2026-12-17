@@ -236,6 +236,8 @@ function showScene(index) {
 
   renderCard(scene);
   renderSoundBar(scene);
+  // Online, load the scene's YouTube cue players now, so a cue starts quickly when pressed.
+  for (const id of getSoundsFor(scene)) if (youtubeFallback(manifest.sounds[id], false)) getAudio(id);
   setAmbience(scene);
   // A scene can start one of its cues on arrival (the thank-you slide's sing-along song); the
   // scene's own sound comes back up when the cue ends.
