@@ -405,6 +405,7 @@ kbd {
 .yt-box iframe { border: 0; display: block; }
 .yt-cues .yt-box iframe { width: 100%; height: 100%; }
 .yt-cues:has(.yt-cue-video.on) { z-index: 2; }
+.yt-cues:has(.yt-cue-video.on) .yt-cue { visibility: hidden; }
 .yt-cues .yt-cue-video { visibility: hidden; }
 .yt-cues .yt-cue-video.on { visibility: visible; inset: 0; width: 100%; height: 100%; background: #000; }
 
