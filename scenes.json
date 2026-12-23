@@ -36,6 +36,7 @@
         "title": "Scooby-Doo, Where Are You! - 4K (1969-1970) CBS - Opening credits",
         "channel": "Classic TV Zone",
         "length": 61,
+        "finale": "media/countdown-finale.mp3",
         "insetWidth": 560,
         "showAt": 30,
         "growFrom": 15,

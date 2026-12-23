@@ -23,7 +23,7 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
 - **Thriller:** plays without lyrics for about 40 seconds, from just before the chorus until the
   song goes instrumental. It ends on a record scratch, also when you stop it early.
 - **Countdown:** online, the count shows in the corner from the start and fills the screen for the last
-  10 seconds. In the built video, the 1969 opening plays full screen. At 30 the film-leader countdown fades in
+  10 seconds, over a drum roll with a click on each number and a crash at zero. In the built video, the 1969 opening plays full screen. At 30 the film-leader countdown fades in
   as a small framed inset; when the opening ends the count reads 15, the countdown grows to
   fill the screen by 10, and every number from 15 down beeps louder than the last.
 - **Thank-you slide:** "What's New Scooby-Doo" starts as soon as the slide opens, with no
