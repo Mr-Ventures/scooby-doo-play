@@ -486,7 +486,7 @@ function watchProgress() {
     for (const [id, audio] of audios) {
       if (audio.paused || id === ambienceId) continue;
       any = true;
-      if (manifest.sounds[id].stopWith && audio.duration - audio.currentTime < 0.12) finishSound(id);
+      if (manifest.sounds[id].stopWith && audio.duration - audio.currentTime < 0.35) finishSound(id);
     }
     for (const button of document.querySelectorAll("[data-sound]")) {
       const audio = audios.get(button.dataset.sound);

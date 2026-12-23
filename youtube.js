@@ -90,8 +90,24 @@ class YTMedia extends EventTarget {
     this._timer = setInterval(() => { this._followLevels(); this._checkEnd(); }, 200);
   }
 
-  get currentTime() {
+  // The player's own clock. Just after a seek it can still report the old position (the end of a
+  // song that is being replayed), so until it moves this gives the place it was sent to.
+  _clock() {
     const t = this.player?.getCurrentTime?.();
+    if (this._sentTo == null || typeof t !== "number") return t;
+    if (Math.abs(t - this._sentTo) > 2 && Date.now() - this._sentAt < 5000) return this._sentTo;
+    this._sentTo = null;
+    return t;
+  }
+
+  _seekTo(time) {
+    this._sentTo = time;
+    this._sentAt = Date.now();
+    this.player.seekTo(time, true);
+  }
+
+  get currentTime() {
+    const t = this._clock();
     return typeof t === "number" ? Math.max(0, t - this.start) : this._pending;
   }
 
@@ -133,7 +149,7 @@ class YTMedia extends EventTarget {
 
   // Go back to the section's start while paused, ready for the next play.
   _rewind() {
-    this.player.seekTo(this.start, true);
+    this._seekTo(this.start);
     this.player.pauseVideo();
     this._pending = 0;
     this._seek = false;
@@ -143,7 +159,7 @@ class YTMedia extends EventTarget {
   _playerVolume() {
     let level = 100;
     if (this.levels) {
-      const t = this._seek ? this.start + this._pending : this.player?.getCurrentTime?.() || this.start;
+      const t = this._seek ? this.start + this._pending : this._clock() || this.start;
       const at = Math.min(this.levels.length - 1, Math.max(0, t));
       const i = Math.floor(at);
       const next = this.levels[Math.min(i + 1, this.levels.length - 1)];
@@ -166,7 +182,7 @@ class YTMedia extends EventTarget {
     return this.ready.then(() => {
       if (this.paused || this.failed) return;
       this._priming = false;
-      if (this._seek) this.player.seekTo(this.start + this._pending, true);
+      if (this._seek) this._seekTo(this.start + this._pending);
       this._seek = false;
       this._pending = 0;
       this._applyVolume();
@@ -226,13 +242,13 @@ class YTMedia extends EventTarget {
 
   _checkEnd() {
     if (this.paused || this.end == null || !this.player?.getCurrentTime) return;
-    if (this.player.getCurrentTime() >= this.end) this._reachedEnd();
+    if (this._clock() >= this.end) this._reachedEnd();
   }
 
   _reachedEnd() {
     if (this.paused) return;
     if (this.loop) {
-      this.player.seekTo(this.start, true);
+      this._seekTo(this.start);
       this.player.playVideo();
       return;
     }
