@@ -686,19 +686,28 @@ function setAmbience(scene) {
   updateVolumes();
 }
 
+// A scene video's normal volume. A quiet recording ("loudness" on its YouTube source, in LUFS) is
+// turned down less, to end up level with the music: -19 LUFS played at MUSIC.
+function getBackgroundVolume(scene) {
+  const { loudness } = getVideoFor(scene)?.source || {};
+  if (!bgYT || loudness == null) return MUSIC;
+  return Math.min(1, MUSIC * 10 ** ((-19 - loudness) / 20));
+}
+
 // Set the video's and the bed's volume: a scene with a bed plays the video quieter. While a
 // song plays (a "music" cue such as Thriller) or a "solo" effect (the Phantom stinger), the video
 // and the bed are silent; while any other sound effect plays, they drop to DUCK, and so does a
 // song. Everything comes back when the cue ends.
+// A "keepBackground" cue (BEWARE, the pirate ghost) leaves all of it playing as it was.
 function updateVolumes() {
   const scene = manifest.scenes[current] || {};
   const playing = [...audios.keys()].filter((id) => isCue(id) && isPlaying(id));
   const songs = playing.filter((id) => manifest.sounds[id].kind === "music");
-  const effects = playing.filter((id) => manifest.sounds[id].kind !== "music");
+  const effects = playing.filter((id) => manifest.sounds[id].kind !== "music" && !manifest.sounds[id].keepBackground);
   const solo = effects.some((id) => manifest.sounds[id].solo);
   const level = songs.length || solo ? 0 : effects.length ? DUCK : 1;
-  const base = ambienceId ? scene.ambienceVideoVolume ?? 0.3 : 1;
-  rampVolume(bg, base * level * MUSIC);
+  const base = ambienceId ? (scene.ambienceVideoVolume ?? 0.3) * MUSIC : getBackgroundVolume(scene);
+  rampVolume(bg, base * level);
   const bed = ambienceId && audios.get(ambienceId);
   if (bed) rampVolume(bed, level * MUSIC);
   for (const id of songs) rampVolume(audios.get(id), (effects.length ? DUCK : 1) * MUSIC);

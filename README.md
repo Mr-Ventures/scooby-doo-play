@@ -44,6 +44,7 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
 - **Even volume:** the build script levels each song from start to end. Online, where the audio
   can't be processed, `"levels"` on a `source` gives the player's volume (0 to 100) for each
   second of the YouTube video. A `"solo": true` effect (the Phantom stinger) silences everything else.
+  `"keepBackground": true` (BEWARE and the pirate ghost) leaves the scene's sound playing under the cue.
 - **Scene music beds:** a scene can have a looping music bed under its video. The conclusion
   plays Kool & The Gang's "Celebration". The buttons
   play the MxPx and First To Eleven covers. A closing song loops while the **↻ Loop** switch next to it

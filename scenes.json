@@ -76,6 +76,7 @@
       "description": "Louisiana swamp at dusk: cypress, moss, a cabin on stilts, frogs and insects.",
       "source": {
         "url": "https://www.youtube.com/watch?v=MD285yzjSaM",
+        "loudness": -21.8,
         "title": "Dusk in the Louisiana Swamp | Night Bayou Sounds for Sleep (4 Hours)",
         "channel": "Louisiana Swamp Sounds"
       }
@@ -89,6 +90,7 @@
       "description": "Warm, cozy hearth kitchen: crackling fire and a softly bubbling stew.",
       "source": {
         "url": "https://www.youtube.com/watch?v=hTW_DM2AhVI",
+        "loudness": -25.4,
         "title": "Cozy Rural Kitchen Ambience | Snow Storm, Crackling Wood Fire and Softly Bubbling Stew",
         "channel": "SnugglesCat"
       }
@@ -102,6 +104,7 @@
       "description": "Empty candlelit castle dining room with a fireplace and moonlit windows.",
       "source": {
         "url": "https://www.youtube.com/watch?v=rPgYQ4cDUeQ",
+        "loudness": -37,
         "title": "A Candlelit Dinner in an Enchanted Castle | Gothic Medieval Ambience",
         "channel": "Ebonwood Ambience"
       }
@@ -115,6 +118,7 @@
       "description": "Dark, misty forest at night with eerie night sounds.",
       "source": {
         "url": "https://www.youtube.com/watch?v=dxPgHs7CEQA",
+        "loudness": -43.7,
         "title": "DARK SPOOKY FOREST AT NIGHT | NIGHT FOREST SOUNDS, EERIE",
         "channel": "AMBIENT METHOD"
       }
@@ -348,7 +352,7 @@
       "file": "media/beware.mp4",
       "label": "BEWARE appears (video)",
       "kind": "sfx",
-      "solo": true,
+      "keepBackground": true,
       "showVideo": true,
       "hold": true,
       "description": "The family's own video. It holds on BEWARE until the button is pressed again."
@@ -357,7 +361,7 @@
       "file": "media/pirate-ghost.webm",
       "label": "Pirate ghost",
       "kind": "sfx",
-      "solo": true,
+      "keepBackground": true,
       "showVideo": true,
       "over": "beware-video",
       "description": "The family's green-screen pirate as a see-through ghost, 15 seconds. It plays over BEWARE, which it starts if it isn't showing."
