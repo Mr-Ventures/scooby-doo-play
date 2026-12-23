@@ -247,9 +247,10 @@ function showScene(index) {
   $("prev-label").textContent = prev ? (prev.badge ? prev.title : `${prev.id} ${prev.title}`) : "";
   $("next-label").textContent = next ? (next.badge ? next.title : `${next.id} ${next.title}`) : "";
 
-  // Changing scene cuts off every cue and music bed, so nothing bleeds into the next scene.
+  // Changing scene cuts off every cue and music bed, so nothing bleeds into the next scene. Only
+  // a "carryOver" cue (the applause) plays on, since the scene often changes while it is heard.
   const entering = index !== shownIndex;
-  if (entering) stopAllSounds();
+  if (entering) stopAllSounds({ carryOver: true });
   shownIndex = index;
 
   renderCard(scene);
@@ -599,6 +600,12 @@ function toggleSound(id) {
 // The song keeps going until the scratch is heard, so there is no gap between the two.
 const finishing = new Set();
 function finishSound(id) {
+  if (manifest.sounds[id].carryOver) { // applause dies away instead of stopping dead
+    const audio = audios.get(id);
+    rampVolume(audio, 0);
+    setTimeout(() => { if (audio.volume === 0) stopSound(id); }, RAMP_MS + 100);
+    return;
+  }
   const then = manifest.sounds[id].stopWith;
   if (!then || !manifest.sounds[then]) {
     stopSound(id);
@@ -650,9 +657,12 @@ function stopSound(id) {
   onSoundStopped(id);
 }
 
-function stopAllSounds() {
+function stopAllSounds({ carryOver = false } = {}) {
   finishing.clear();
-  for (const id of [...audios.keys()]) stopSound(id);
+  for (const id of [...audios.keys()]) {
+    if (carryOver && manifest.sounds[id].carryOver && isPlaying(id)) continue;
+    stopSound(id);
+  }
   ambienceId = null;
 }
 

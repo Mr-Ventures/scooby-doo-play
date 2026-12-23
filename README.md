@@ -30,8 +30,9 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
   lyrics, and loops until you stop it. The second button is the Scooby goodbye.
 - **Toy box** (<kbd>T</kbd> opens and closes it) sits in the bottom-left corner of every scene and holds
   sound effects to play at any time, starting with Bongo Run (<kbd>B</kbd>),
-  Dun dun dun (<kbd>D</kbd>) and the Laugh track (<kbd>L</kbd>). To add one, define it
+  Dun dun dun (<kbd>D</kbd>), the Laugh track (<kbd>L</kbd>) and Applause (<kbd>C</kbd>). To add one, define it
   under `"sounds"` in `scenes.json`, give it a `"key"` if you like, and list it under `"toybox"`.
+  `"carryOver": true` (the applause) keeps a sound playing when the scene changes, and fades it when stopped.
 - **Background label:** in small text under the toy box are the scenes that the background showing
   now is meant for.
 - **Loud effects:** music and scene videos play at 40% (`MUSIC` in `app.js`), so sound effects are
