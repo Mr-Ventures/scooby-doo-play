@@ -17,6 +17,7 @@
     "countdown": {
       "file": "videos/countdown.mp4",
       "loop": false,
+      "boost": 10,
       "description": "The 1969 Scooby-Doo, Where Are You! opening in HD. The film-leader countdown appears as a framed inset at 30, has 15 left when the opening ends, grows to full screen from 15 to 10, and beeps louder each second.",
       "source": {
         "url": "https://www.youtube.com/watch?v=1y6B8k4lzkQ",

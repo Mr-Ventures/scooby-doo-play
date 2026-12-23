@@ -277,7 +277,7 @@ function showScene(index) {
     message.hidden = true;
     useYouTubeBackground(fallback, info.loop !== false);
     if (info.leader && info.main && !leader) {
-      leader = new LeaderCountdown($("leader-layer"), bgYT, info.main, () => (video.muted ? 0 : Math.min(1, bg.volume / MUSIC) * EFFECTS));
+      leader = new LeaderCountdown($("leader-layer"), bgYT, info.main, () => (video.muted ? 0 : Math.min(1, (bg.volume / MUSIC) * EFFECTS)));
     }
     bg.play().catch(() => {});
     updateVolumes();
@@ -729,11 +729,12 @@ function setAmbience(scene) {
 }
 
 // A scene video's normal volume. A quiet recording ("loudness" on its YouTube source, in LUFS) is
-// turned down less, to end up level with the music: -19 LUFS played at MUSIC.
+// turned down less, to end up level with the music: -19 LUFS played at MUSIC. "boost" (in dB)
+// raises a video above the others, as the countdown's 10 dB does, along with its drum-roll finale.
 function getBackgroundVolume(scene) {
-  const { loudness } = getVideoFor(scene)?.source || {};
-  if (!bgYT || loudness == null) return MUSIC;
-  return Math.min(1, MUSIC * 10 ** ((-19 - loudness) / 20));
+  const { source, boost = 0 } = getVideoFor(scene) || {};
+  const quiet = bgYT && source?.loudness != null ? -19 - source.loudness : 0;
+  return Math.min(1, MUSIC * 10 ** ((quiet + boost) / 20));
 }
 
 // Set the video's and the bed's volume: a scene with a bed plays the video quieter. While a
