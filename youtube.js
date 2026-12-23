@@ -48,7 +48,12 @@ class YTMedia extends EventTarget {
     this.loop = loop;
     this.levels = levels == null ? null : [].concat(levels);
     this.prime = prime;
-    this.background = background; // keeps its place when paused; stop() sends it back to its start
+    // A background keeps its place when paused, and stop() sets it resting: muted and unseen,
+    // playing its first seconds over and over at quarter speed. A player that waits paused would
+    // show YouTube's pause symbol over the scene for a few seconds each time it starts.
+    this.background = background;
+    this.resting = false;
+    this.started = false; // played since it last rested
     this.loaded = false; // true once it is waiting at its start, ready to play at once
     this.paused = true;
     this.preload = "auto";
@@ -137,7 +142,7 @@ class YTMedia extends EventTarget {
     this._sent = this._playerVolume();
     this.player.setVolume(this._sent);
     // YouTube's player keeps a faint sound at volume 0, so mute it to make it silent.
-    if (this._muted || this._sent === 0) this.player.mute(); else this.player.unMute();
+    if (this._muted || this.resting || this._sent === 0) this.player.mute(); else this.player.unMute();
   }
 
   // "prime": load the section by playing it muted for a moment, then wait paused at its first
@@ -156,6 +161,35 @@ class YTMedia extends EventTarget {
     this._pending = 0;
     this._seek = false;
     this.loaded = true;
+  }
+
+  _rest() {
+    this.started = false;
+    this.resting = true;
+    this.player.mute();
+    this.player.setPlaybackRate(0.25);
+    this._seekTo(this.start);
+    this.player.playVideo();
+    this._pending = 0;
+    this._seek = false;
+    this.loaded = true;
+  }
+
+  // Leave the resting state. The player may never stop "playing", so watch for it to reach the
+  // section's start before saying that it plays.
+  _wake() {
+    this.resting = false;
+    this.player.setPlaybackRate(1);
+    this._seekTo(this.start + this._pending);
+    const from = this.start + this._pending;
+    clearInterval(this._wakeCheck);
+    this._wakeCheck = setInterval(() => {
+      const t = this.player.getCurrentTime();
+      const arrived = this.player.getPlayerState() === 1 && t > from - 0.5 && t < from + 3;
+      if (!arrived && !this.paused) return;
+      clearInterval(this._wakeCheck);
+      if (!this.paused) this.dispatchEvent(new Event("playing"));
+    }, 30);
   }
 
   // The volume to send to the player: ours, times the level for this moment of the video.
@@ -181,11 +215,13 @@ class YTMedia extends EventTarget {
   play() {
     if (this.failed) return Promise.reject(new Error("YouTube video unavailable"));
     this.paused = false;
+    this.started = true;
     this.box.classList.add("on");
     return this.ready.then(() => {
       if (this.paused || this.failed) return;
       this._priming = false;
-      if (this._seek) this._seekTo(this.start + this._pending);
+      if (this.resting) this._wake();
+      else if (this._seek) this._seekTo(this.start + this._pending);
       this._seek = false;
       this._pending = 0;
       this._applyVolume();
@@ -222,12 +258,17 @@ class YTMedia extends EventTarget {
   }
 
   stop() {
-    this.pause();
-    if (this.player?.seekTo) this._rewind();
+    if (!this.background) { this.pause(); return; }
+    clearTimeout(this._startCheck);
+    mutedForAutoplay.delete(this);
+    this.paused = true;
+    this.box.classList.remove("on");
+    if (this.player?.seekTo && !this.failed) this._rest();
   }
 
   destroy() {
     clearInterval(this._timer);
+    clearInterval(this._wakeCheck);
     clearTimeout(this._startCheck);
     mutedForAutoplay.delete(this);
     this.paused = true;
@@ -240,8 +281,13 @@ class YTMedia extends EventTarget {
     if (state === 1) { try { this.player.unloadModule("captions"); this.player.unloadModule("cc"); } catch {} }
     if (state === 1 && this._priming) {
       this._priming = false;
+      if (this.background) { this._rest(); return; }
       this.player.pauseVideo();
       this._rewind();
+      return;
+    }
+    if (this.resting) {
+      if (state === 0) this._rest();
       return;
     }
     if (state === 1 && !this.paused) this.dispatchEvent(new Event("playing"));
@@ -249,6 +295,8 @@ class YTMedia extends EventTarget {
   }
 
   _checkEnd() {
+    // While resting, stay in the first seconds, which are already loaded.
+    if (this.resting && this._clock() > this.start + 6) this._seekTo(this.start);
     if (this.paused || this.end == null || !this.player?.getCurrentTime) return;
     if (this._clock() >= this.end) this._reachedEnd();
   }

@@ -304,7 +304,7 @@ function showScene(index) {
 }
 
 // Online, each background has its own YouTube player, kept in this pool. A player loaded ahead of
-// time waits paused on its first frame, so its scene starts at once (see preloadScenes).
+// time keeps to its first seconds, unseen, so its scene starts at once (see preloadScenes).
 const pool = new Map(); // fallback key -> YTMedia
 
 function getBackground(fallback, loop) {
@@ -362,7 +362,7 @@ function revealBackground() {
   clearTimeout(revealTimer);
   for (const media of pool.values()) media.box.classList.toggle("shown", media === bgYT);
   const stopOthers = () => {
-    for (const media of pool.values()) if (media !== bgYT && !media.paused) media.stop();
+    for (const media of pool.values()) if (media !== bgYT && media.started) media.stop();
   };
   if (bgYT) setTimeout(stopOthers, 350); else stopOthers();
 }
@@ -401,7 +401,7 @@ async function preloadScenes() {
       for (const id of [...getEverywhereSounds(), scene.ambience, ...getSoundsFor(scene)]) {
         if (id && youtubeFallback(manifest.sounds[id], false)) media.push(getAudio(id));
       }
-      await until(() => media.every((m) => m.failed || m.loaded), 12);
+      await until(() => media.every((m) => m.failed || m.loaded || !m.paused), 12);
     }
   } finally {
     preloadRunning = false;
