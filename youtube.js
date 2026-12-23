@@ -114,7 +114,8 @@ class YTMedia extends EventTarget {
     if (!this.player?.setVolume) return;
     this._sent = this._playerVolume();
     this.player.setVolume(this._sent);
-    if (this._muted) this.player.mute(); else this.player.unMute();
+    // YouTube's player keeps a faint sound at volume 0, so mute it to make it silent.
+    if (this._muted || this._sent === 0) this.player.mute(); else this.player.unMute();
   }
 
   // The volume to send to the player: ours, times the level for this moment of the video.
