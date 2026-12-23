@@ -434,6 +434,8 @@ function toggleSound(id) {
   }
   const audio = getAudio(id);
   audio.currentTime = 0;
+  clearInterval(ramps.get(audio)?.timer);
+  ramps.delete(audio);
   audio.volume = 1;
   audio.play().then(() => {
     refreshSoundButtons();
@@ -529,20 +531,24 @@ function updateVolumes() {
   for (const id of songs) rampVolume(audios.get(id), effects.length ? DUCK : 1);
 }
 
-const ramps = new WeakMap(); // media -> its latest target, so a newer ramp replaces an older one
+// Move a volume to its target over RAMP_MS. Timed by the clock, not by frames, so it finishes on
+// time even when the browser draws few frames (a covered or background window).
+const RAMP_MS = 350;
+const ramps = new WeakMap(); // media -> { target, timer } of its latest ramp
 function rampVolume(media, target) {
-  const ramp = { target };
+  const last = ramps.get(media);
+  if (last?.timer && last.target === target) return;
+  clearInterval(last?.timer);
+  const from = media.volume;
+  const began = performance.now();
+  const ramp = { target, timer: 0 };
   ramps.set(media, ramp);
-  const step = () => {
-    if (ramps.get(media) !== ramp) return;
-    const before = media.volume;
-    const diff = target - before;
-    if (Math.abs(diff) < 0.04) { media.volume = target; return; }
-    media.volume = Math.min(1, Math.max(0, before + Math.sign(diff) * 0.04));
-    // iPhones don't let a page change an element's volume; stop instead of trying forever.
-    if (media.volume !== before) requestAnimationFrame(step);
-  };
-  step();
+  if (from === target) return;
+  ramp.timer = setInterval(() => {
+    const share = Math.min(1, (performance.now() - began) / RAMP_MS);
+    media.volume = from + (target - from) * share;
+    if (share === 1) { clearInterval(ramp.timer); ramp.timer = 0; }
+  }, 30);
 }
 
 let toastTimer = 0;
