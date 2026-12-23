@@ -502,9 +502,12 @@ const audios = new Map(); // sound id -> HTMLAudioElement
 // full volume, are about 10 dB above them: twice as loud to the ear.
 const EFFECTS = 0.32; // 10 dB down, so that "fullVolume" songs are twice as loud against the rest
 const MUSIC = 0.4 * EFFECTS;
-// A song's normal volume. "fullVolume" songs (What's New Scooby-Doo and the closing songs) play as
+// A cue's normal volume. "fullVolume" cues (What's New Scooby-Doo, Thriller, the closing songs) play as
 // loud as they can. They can go no higher, so everything else is turned down by EFFECTS instead.
-const getSongVolume = (id) => (manifest.sounds[id].fullVolume ? 1 : MUSIC);
+const getCueVolume = (id) => {
+  const spec = manifest.sounds[id];
+  return spec.fullVolume ? 1 : spec.kind === "music" ? MUSIC : EFFECTS;
+};
 const DUCK = 0.25; // video and bed volume, relative to normal, while a sound effect plays
 let ambienceId = null; // the current scene's looping music bed, if any
 
@@ -600,7 +603,7 @@ function toggleSound(id) {
   rewind(audio);
   clearInterval(ramps.get(audio)?.timer);
   ramps.delete(audio);
-  audio.volume = manifest.sounds[id].kind === "music" ? getSongVolume(id) : EFFECTS;
+  audio.volume = getCueVolume(id);
   // An "over" cue (the pirate ghost) is see-through and plays over another cue's video, so make
   // sure that one is on screen.
   const under = manifest.sounds[id].over;
@@ -640,7 +643,7 @@ function finishSound(id) {
   audio.addEventListener("playing", cut);
   setTimeout(cut, 600); // in case the scratch can't start
   audio.currentTime = 0;
-  audio.volume = EFFECTS;
+  audio.volume = getCueVolume(then);
   audio.play().then(watchProgress).catch(cut);
 }
 
@@ -728,7 +731,7 @@ function updateVolumes() {
   rampVolume(bg, base * level);
   const bed = ambienceId && audios.get(ambienceId);
   if (bed) rampVolume(bed, level * MUSIC);
-  for (const id of songs) rampVolume(audios.get(id), (effects.length ? DUCK : 1) * getSongVolume(id));
+  for (const id of songs) rampVolume(audios.get(id), (effects.length ? DUCK : 1) * getCueVolume(id));
 }
 
 // Move a volume to its target over RAMP_MS. Timed by the clock, not by frames, so it finishes on

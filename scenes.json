@@ -195,6 +195,7 @@
       "file": "sounds/thriller.m4a",
       "label": "Thriller (no lyrics)",
       "kind": "music",
+      "fullVolume": true,
       "start": 214.6,
       "duration": 39.8,
       "source": {
@@ -347,6 +348,7 @@
       "file": "sounds/record-scratch.m4a",
       "label": "Record scratch",
       "kind": "sfx",
+      "fullVolume": true,
       "duration": 0.65,
       "source": {
         "url": "https://www.youtube.com/watch?v=gNHooTszyW4",

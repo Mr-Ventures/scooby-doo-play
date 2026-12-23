@@ -35,7 +35,8 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
   `"carryOver": true` (the applause) keeps a sound playing when the scene changes, and fades it when stopped.
 - **Background label:** in small text under the toy box are the scenes that the background showing
   now is meant for.
-- **Loud songs:** `"fullVolume": true` (What's New Scooby-Doo and the closing songs) plays a song at the
+- **Loud songs:** `"fullVolume": true` (What's New Scooby-Doo, Thriller with its record scratch, and the
+  closing songs) plays a sound at the
   player's maximum. Everything else is turned down 10 dB (`EFFECTS` in `app.js`), so set the TV's volume by these songs.
 - **Loud effects:** music and scene videos play at 40% of the effects' volume (`MUSIC` in `app.js`), so sound effects are
   about 10 dB above them, twice as loud to the ear.
