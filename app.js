@@ -390,7 +390,9 @@ function downloadVideoCues() {
       .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(response.status))))
       .then((blob) => {
         downloaded.set(file, URL.createObjectURL(blob));
-        getAudio(id);
+        const media = getAudio(id);
+        // Made before the download finished: switch it over, unless it is in use.
+        if (media.paused && media.hidden && !media.src.startsWith("blob:")) media.src = downloaded.get(file);
       })
       .catch(() => {}); // the button then loads it from the site as usual
   }
