@@ -402,7 +402,8 @@ kbd {
    the public copy of the site. Clicks pass through to the player's own controls. */
 .yt-bg, .yt-cues { position: absolute; inset: 0; pointer-events: none; }
 .yt-bg { z-index: 0; }
-.yt-bg .yt-box { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.yt-bg .yt-box { position: absolute; inset: 0; overflow: hidden; background: #000; opacity: 0; transition: opacity 0.25s; }
+.yt-bg .yt-box.shown { opacity: 1; z-index: 1; }
 /* Fill the screen like object-fit: cover, on any screen shape, and crop a little more so
    YouTube's title bar and logo fall outside the picture. */
 .yt-bg iframe {
@@ -469,3 +470,12 @@ kbd {
 @container (max-width: 800px) {
   .leader-film { width: 42cqw; bottom: 9rem; }
 }
+
+/* A song and its loop switch, joined. The switch is lit while looping is on. */
+.loop-pair { display: flex; }
+.loop-pair .sound { border-radius: 8px 0 0 8px; }
+.loop-toggle { border-left: 0; border-radius: 0 8px 8px 0; color: #8f889c; }
+.loop-toggle[aria-pressed="true"] { color: #f5c84c; }
+
+/* The closed player stays laid out but unseen, so scenes can load in it ahead of time. */
+.player[hidden] { display: block !important; inset: 0; width: auto; height: auto; visibility: hidden; opacity: 0; pointer-events: none; z-index: -1; }

@@ -280,6 +280,7 @@ function showScene(index) {
     bg.play().catch(() => {});
     updateVolumes();
     wakeControls();
+    preloadScenes();
     return;
   }
   useYouTubeBackground(null);
@@ -295,34 +296,120 @@ function showScene(index) {
   wakeControls();
 }
 
-// Switch the background to a YouTube player for `fallback` (reusing the one already playing the
-// same video), or back to the <video> element when `fallback` is null.
+// Online, each background has its own YouTube player, kept in this pool. A player loaded ahead of
+// time waits paused on its first frame, so its scene starts at once (see preloadScenes).
+const pool = new Map(); // fallback key -> YTMedia
+
+function getBackground(fallback, loop) {
+  let media = pool.get(fallback.key);
+  if (!media) {
+    media = new YTMedia($("yt-bg"), fallback.id, {
+      start: fallback.start, loop, levels: fallback.levels, prime: true, background: true,
+    });
+    media.key = fallback.key;
+    media.addEventListener("playing", () => { if (media === bgYT) revealBackground(); });
+    media.addEventListener("soundblocked", () => showToast("Click anywhere to turn the sound on."));
+    media.addEventListener("error", () => { if (media === bgYT) showBackgroundError(); });
+    pool.set(fallback.key, media);
+  }
+  media.loop = loop;
+  return media;
+}
+
+function showBackgroundError() {
+  message.classList.remove("toast");
+  message.textContent = "This scene's video can't play here (YouTube doesn't allow it to be embedded).";
+  message.hidden = false;
+}
+
+// Switch the background to a YouTube player for `fallback`, or back to the <video> element when
+// it is null. The old scene's picture stays up, silent, until the new one is moving.
+let revealTimer = 0;
 function useYouTubeBackground(fallback, loop) {
   if (leader && leader.media.key !== fallback?.key) { leader.destroy(); leader = null; }
   if (!fallback) {
-    if (bgYT) { bgYT.destroy(); bgYT = null; }
-    video.hidden = false;
+    bgYT = null;
     bg = video;
+    video.hidden = false;
+    revealBackground();
     return;
   }
-  if (!bgYT || bgYT.key !== fallback.key) {
-    bgYT?.destroy();
+  const next = getBackground(fallback, loop);
+  if (next !== bgYT) {
+    if (bgYT) bgYT.muted = true;
     video.pause();
     video.removeAttribute("src");
     video.load();
-    bgYT = new YTMedia($("yt-bg"), fallback.id, { start: fallback.start, loop, levels: fallback.levels });
-    bgYT.key = fallback.key;
-    bgYT.addEventListener("soundblocked", () => showToast("Click anywhere to turn the sound on."));
-    bgYT.addEventListener("error", () => {
-      message.classList.remove("toast");
-      message.textContent = "This scene's video can't play here (YouTube doesn't allow it to be embedded).";
-      message.hidden = false;
-    });
+    bgYT = next;
+    clearTimeout(revealTimer);
+    revealTimer = setTimeout(revealBackground, 2500); // slow connection: show it loading
+    if (next.failed) { revealBackground(); showBackgroundError(); }
   }
-  bgYT.loop = loop;
   bgYT.muted = video.muted;
   video.hidden = true;
   bg = bgYT;
+}
+
+// Fade to the current background, then stop the others and set them back to their start.
+function revealBackground() {
+  clearTimeout(revealTimer);
+  for (const media of pool.values()) media.box.classList.toggle("shown", media === bgYT);
+  const stopOthers = () => {
+    for (const media of pool.values()) if (media !== bgYT && !media.paused) media.stop();
+  };
+  if (bgYT) setTimeout(stopOthers, 350); else stopOthers();
+}
+
+// ---- Loading scenes ahead ----------------------------------------------------------------------
+
+// Load the other scenes' players one at a time, nearest to the current scene first. A phone has
+// less memory, so there only the scenes on either side are loaded, and far ones are let go.
+const NEARBY_ONLY = matchMedia("(pointer: coarse)").matches;
+const preloaded = new Set(); // scene ids already handled
+let preloadRunning = false;
+
+async function preloadScenes() {
+  if (preloadRunning || FROM_DISK) return;
+  preloadRunning = true;
+  const until = async (test, seconds) => {
+    for (let i = 0; i < seconds * 10 && !test(); i++) await new Promise((r) => setTimeout(r, 100));
+  };
+  const near = (i) => Math.abs(i - Math.max(0, current));
+  try {
+    for (;;) {
+      // Let the scene on screen start first.
+      await until(() => !bgYT || bgYT.failed || bgYT.box.classList.contains("shown"), 10);
+      if (NEARBY_ONLY) releaseFarScenes(near);
+      const next = manifest.scenes
+        .map((scene, i) => ({ scene, far: near(i) - (i > current ? 0.5 : 0), i }))
+        .filter(({ scene, i }) => !preloaded.has(scene.id) && (!NEARBY_ONLY || near(i) <= 1))
+        .sort((a, b) => a.far - b.far)[0];
+      if (!next) return;
+      const { scene } = next;
+      preloaded.add(scene.id);
+      const info = getVideoFor(scene);
+      const fallback = info && youtubeFallback(info, true);
+      const media = [];
+      if (fallback) media.push(getBackground(fallback, info.loop !== false));
+      for (const id of [scene.ambience, ...getSoundsFor(scene)]) {
+        if (id && youtubeFallback(manifest.sounds[id], false)) media.push(getAudio(id));
+      }
+      await until(() => media.every((m) => m.failed || m.loaded), 12);
+    }
+  } finally {
+    preloadRunning = false;
+  }
+}
+
+function releaseFarScenes(near) {
+  const keep = new Set(manifest.scenes.filter((_, i) => near(i) <= 1)
+    .map((scene) => youtubeFallback(getVideoFor(scene), true)?.key));
+  for (const [key, media] of pool) {
+    if (media === bgYT || keep.has(key)) continue;
+    media.destroy();
+    pool.delete(key);
+  }
+  manifest.scenes.forEach((scene, i) => { if (near(i) > 1) preloaded.delete(scene.id); });
 }
 
 function showMessage(text) {
@@ -392,7 +479,7 @@ function getAudio(id) {
     if (fallback) {
       // Cue players sit in a small box in the corner while they play; a "showVideo" cue fills the screen.
       audio = new YTMedia($("yt-cues"), fallback.id, {
-        start: fallback.start, end: fallback.end, levels: fallback.levels, prime: spec.kind === "sfx", className: spec.showVideo ? "yt-cue-video" : "yt-cue",
+        start: fallback.start, end: fallback.end, levels: fallback.levels, prime: true, className: spec.showVideo ? "yt-cue-video" : "yt-cue",
       });
       audio.addEventListener("soundblocked", () => showToast("Click anywhere to turn the sound on."));
     } else if (isSoundCloud(spec)) {
@@ -615,10 +702,34 @@ function makeSoundButton(id, className, shortcut) {
   return button;
 }
 
+// The switch beside a closing song: on, the song starts over when it ends.
+function makeLoopButton(id) {
+  const spec = manifest.sounds[id];
+  const button = el("button", "ctl loop-toggle", "↻ Loop");
+  button.type = "button";
+  const show = () => {
+    button.setAttribute("aria-pressed", String(Boolean(spec.loop)));
+    button.title = spec.loop ? "Loops until stopped. Click to play once." : "Plays once. Click to loop.";
+  };
+  button.addEventListener("click", () => {
+    spec.loop = !spec.loop;
+    if (audios.has(id)) audios.get(id).loop = spec.loop;
+    show();
+  });
+  show();
+  return button;
+}
+
 function renderSoundBar(scene) {
   const bar = $("sound-bar");
   bar.innerHTML = "";
-  getSoundsFor(scene).forEach((id, i) => bar.append(makeSoundButton(id, "ctl sound", i < 9 ? i + 1 : null)));
+  getSoundsFor(scene).forEach((id, i) => {
+    const button = makeSoundButton(id, "ctl sound", i < 9 ? i + 1 : null);
+    if (!manifest.sounds[id].loopToggle) { bar.append(button); return; }
+    const pair = el("div", "loop-pair");
+    pair.append(button, makeLoopButton(id));
+    bar.append(pair);
+  });
   // Bottom left: the cues every scene has, and which scenes the background showing now is for.
   const always = $("always-bar");
   always.innerHTML = "";
@@ -870,6 +981,7 @@ document.addEventListener("keydown", (event) => {
   .then(() => {
     const data = manifest;
     renderList();
+    preloadScenes();
     // Rehearsal links: #scene=<id> opens the player on that scene, &mode=mini uses the mini
     // player, and &sound=<id> starts a cue. Browsers block automatic full screen here.
     const params = new URLSearchParams(location.hash.slice(1));

@@ -37,9 +37,11 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
   can't be processed, `"levels"` on a `source` gives the player's volume (0 to 100) for each
   second of the YouTube video. A `"solo": true` effect (the Phantom stinger) silences everything else.
 - **Scene music beds:** a scene can have a looping music bed under its video. The conclusion
-  plays Kool & The Gang's "Celebration". Its first button shows the "What's New,
-  Scooby-Doo?" theme video; the other two play the MxPx and First To Eleven covers of
-  "Scooby-Doo, Where Are You?".
+  plays Kool & The Gang's "Celebration". The buttons
+  play the MxPx and First To Eleven covers. A closing song loops while the **↻ Loop** switch next to it
+  is on, as it is at first (`"loopToggle": true`).
+- **Fast scene changes:** online, the site loads every scene ahead of time, nearest first (on a
+  phone, only the scenes on either side), and keeps the old picture up until the new one moves.
 - **Brightness:** the ☀ slider in the player's corner brightens or darkens the video; the
   setting is remembered.
 - **Karaoke:** while a song with a karaoke file plays, its lyrics show over the scene's
@@ -126,7 +128,7 @@ through the play.
 - **Streamed cues** (`"stream"` on a sound): the address the public site plays when the built file
   isn't there, for a source that isn't on YouTube (Bongo Run).
 - **On-screen cues** (`"showVideo": true` on a sound): the cue is built as a video, and the site
-  plays it over the scene's background while the cue runs, such as the conclusion's theme video.
+  plays it over the scene's background while the cue runs, such as the BEWARE video in the pantry.
   The video hides when it ends or when you move to another scene.
 - **Extra audio filters** (`"filter"` on a sound): ffmpeg audio filters applied before the fade
   and loudness steps, such as the bass and echo that make the knock sound heavier.

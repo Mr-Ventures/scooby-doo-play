@@ -40,7 +40,7 @@ class YTMedia extends EventTarget {
   // host: element the player goes in. options: start and end in seconds (end optional), loop, and
   // levels: the volume (0 to 100) for each second of the video from 0:00, which evens out loud and
   // quiet parts and different videos. One number sets the whole video's volume.
-  constructor(host, videoId, { start = 0, end = null, loop = false, className = "", levels = null, prime = false } = {}) {
+  constructor(host, videoId, { start = 0, end = null, loop = false, className = "", levels = null, prime = false, background = false } = {}) {
     super();
     this.videoId = videoId;
     this.start = start;
@@ -48,6 +48,8 @@ class YTMedia extends EventTarget {
     this.loop = loop;
     this.levels = levels == null ? null : [].concat(levels);
     this.prime = prime;
+    this.background = background; // keeps its place when paused; stop() sends it back to its start
+    this.loaded = false; // true once it is waiting at its start, ready to play at once
     this.paused = true;
     this.preload = "auto";
     this.failed = false;
@@ -153,6 +155,7 @@ class YTMedia extends EventTarget {
     this.player.pauseVideo();
     this._pending = 0;
     this._seek = false;
+    this.loaded = true;
   }
 
   // The volume to send to the player: ours, times the level for this moment of the video.
@@ -215,7 +218,12 @@ class YTMedia extends EventTarget {
     this.paused = true;
     this.box.classList.remove("on");
     this.player?.pauseVideo?.();
-    if (this.prime && this.player?.seekTo) this._rewind();
+    if (this.prime && !this.background && this.player?.seekTo) this._rewind();
+  }
+
+  stop() {
+    this.pause();
+    if (this.player?.seekTo) this._rewind();
   }
 
   destroy() {
@@ -254,7 +262,7 @@ class YTMedia extends EventTarget {
     }
     this.paused = true;
     this.player.pauseVideo();
-    if (this.prime) this._rewind();
+    if (this.prime && !this.background) this._rewind();
     this.box.classList.remove("on");
     this.dispatchEvent(new Event("ended"));
   }
