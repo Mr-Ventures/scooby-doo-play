@@ -103,7 +103,7 @@ function youtubeFallback(spec, isVideo) {
   const start = source === spec.source ? spec.start || 0 : 0;
   const end = !isVideo && spec.duration ? start + spec.duration : null;
   // "levels" evens out the volume online, where the audio can't be processed (see youtube.js).
-  return { id, start, end, levels: source.levels || null, key: `${id}@${start}` };
+  return { id, start, end, levels: (!spec.fullVolume && source.levels) || null, key: `${id}@${start}` };
 }
 
 // Where to load a cue's audio from: its built file, or online its "stream" address when it has one
@@ -501,6 +501,9 @@ const audios = new Map(); // sound id -> HTMLAudioElement
 // Music, and the sound of the scene videos, play at this volume so that sound effects, which play at
 // full volume, are about 10 dB above them: twice as loud to the ear.
 const MUSIC = 0.4;
+// A song's normal volume. "fullVolume" songs (What's New Scooby-Doo and the closing songs) play as
+// loud as they can: about 13 dB above the other music, 2.5 times as loud to the ear.
+const getSongVolume = (id) => (manifest.sounds[id].fullVolume ? 1 : MUSIC);
 const DUCK = 0.25; // video and bed volume, relative to normal, while a sound effect plays
 let ambienceId = null; // the current scene's looping music bed, if any
 
@@ -596,7 +599,7 @@ function toggleSound(id) {
   rewind(audio);
   clearInterval(ramps.get(audio)?.timer);
   ramps.delete(audio);
-  audio.volume = manifest.sounds[id].kind === "music" ? MUSIC : 1;
+  audio.volume = manifest.sounds[id].kind === "music" ? getSongVolume(id) : 1;
   // An "over" cue (the pirate ghost) is see-through and plays over another cue's video, so make
   // sure that one is on screen.
   const under = manifest.sounds[id].over;
@@ -724,7 +727,7 @@ function updateVolumes() {
   rampVolume(bg, base * level);
   const bed = ambienceId && audios.get(ambienceId);
   if (bed) rampVolume(bed, level * MUSIC);
-  for (const id of songs) rampVolume(audios.get(id), (effects.length ? DUCK : 1) * MUSIC);
+  for (const id of songs) rampVolume(audios.get(id), (effects.length ? DUCK : 1) * getSongVolume(id));
 }
 
 // Move a volume to its target over RAMP_MS. Timed by the clock, not by frames, so it finishes on

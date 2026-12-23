@@ -176,6 +176,7 @@
       "file": "sounds/whats-new-scooby-doo.m4a",
       "label": "What's New Scooby-Doo (sing-along)",
       "kind": "music",
+      "fullVolume": true,
       "source": {
         "url": "https://www.youtube.com/watch?v=lG3H1-tKzmM",
         "title": "Simple Plan - What's New Scooby Doo (Official Lyric Video)",
@@ -292,6 +293,7 @@
       "file": "sounds/outro.m4a",
       "label": "MxPx",
       "kind": "music",
+      "fullVolume": true,
       "source": {
         "url": "https://www.youtube.com/watch?v=qXz47OvUGN4",
         "title": "MxPx - Scooby Doo, Where Are You?",
@@ -305,6 +307,7 @@
       "file": "sounds/outro-alt.m4a",
       "label": "First to 11",
       "kind": "music",
+      "fullVolume": true,
       "source": {
         "url": "https://www.youtube.com/watch?v=atJ2H4Hkv7w",
         "title": "\"What's New Scooby-Doo?\" - Simple Plan (Cover by First To Eleven)",
