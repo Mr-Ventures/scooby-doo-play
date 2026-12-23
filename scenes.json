@@ -35,6 +35,7 @@
         "url": "https://www.youtube.com/watch?v=6K98-E4asNQ",
         "title": "Scooby-Doo, Where Are You! - 4K (1969-1970) CBS - Opening credits",
         "channel": "Classic TV Zone",
+        "length": 61,
         "insetWidth": 560,
         "showAt": 30,
         "growFrom": 15,
@@ -160,17 +161,11 @@
   },
   "sounds": {
     "ominous-knock": {
-      "file": "sounds/ominous-knock.m4a",
+      "file": "media/ominous-knock.m4a",
       "label": "Ominous knock",
       "kind": "sfx",
-      "start": 0.25,
-      "duration": 1.4,
-      "normalize": "peak",
-      "filter": "bass=g=5:f=110",
-      "source": {
-        "url": "https://www.youtube.com/watch?v=jT8IBzGNKOU",
-        "title": "Realistic Door Knock - Sound Effect"
-      }
+      "solo": true,
+      "description": "Made for this play, much louder than every other cue: three heavy knocks on a wooden door."
     },
     "whats-new-scooby-doo": {
       "file": "sounds/whats-new-scooby-doo.m4a",
@@ -410,7 +405,7 @@
       "location": "Pre-show",
       "video": "countdown",
       "cues": [
-        "The 1969 opening plays with the countdown in the corner; both end together."
+        "The 1969 opening plays with the countdown in the corner, which fills the screen for the last 10 seconds."
       ]
     },
     {

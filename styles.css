@@ -437,3 +437,35 @@ kbd {
 /* Elements with the hidden attribute stay hidden even when a rule above gives them a display
    (the card's dark gradient used to cover every scene's video). */
 [hidden] { display: none !important; }
+
+/* The countdown over the 1969 opening online (countdown.js): a framed corner box that grows to
+   fill the screen for the last seconds. Sizes inside use the film's own width (cqw). */
+.leader { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: background 0.3s; }
+.leader.full { background: #000; }
+.leader-film {
+  position: absolute; right: 2.2cqw; bottom: 2.2cqw; width: 27cqw; aspect-ratio: 16 / 9;
+  container-type: size; overflow: hidden; border: 0.35cqw solid #e6c46a;
+  background: #b9b2a2; box-shadow: 0 0.6cqw 2.4cqw rgba(0, 0, 0, 0.6);
+  transition: all 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.leader.full .leader-film { right: 0; bottom: 0; width: 100cqw; height: 100cqh; aspect-ratio: auto; border-width: 0; }
+.leader.over .leader-film { opacity: 0; transition: opacity 0.8s; }
+.leader-film > * { position: absolute; }
+.leader-sweep { inset: -60%; background: conic-gradient(rgba(40, 36, 30, 0.42) var(--sweep), transparent 0); }
+.leader-cross {
+  inset: 0;
+  background: linear-gradient(#2b2721, #2b2721) center / 100% 0.7cqh no-repeat,
+    linear-gradient(#2b2721, #2b2721) center / 0.7cqh 100% no-repeat;
+}
+.leader-ring {
+  left: 50%; top: 50%; width: 88cqh; height: 88cqh; transform: translate(-50%, -50%);
+  border: 1.2cqh solid #f3eee0; border-radius: 50%;
+}
+.leader-ring.inner { width: 76cqh; height: 76cqh; }
+.leader-num {
+  inset: 0; display: grid; place-items: center; color: #1d1a16;
+  font: 800 62cqh/1 "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums;
+}
+@container (max-width: 800px) {
+  .leader-film { width: 42cqw; bottom: 9rem; }
+}

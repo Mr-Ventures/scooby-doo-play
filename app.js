@@ -17,6 +17,7 @@ let lastFullscreenExit = 0;
 // built file isn't on this server, as on the public GitHub Pages copy.
 let bg = video;
 let bgYT = null;
+let leader = null; // the countdown drawn over the opening online (countdown.js)
 
 // ---- Theme -------------------------------------------------------------------------------------
 
@@ -106,6 +107,10 @@ function youtubeFallback(spec, isVideo) {
 
 // Where to load a cue's audio from: its built file, or online its "stream" address when it has one
 // (Bongo Run, whose source isn't on YouTube). Null when neither is there.
+function isSoundCloud(spec) {
+  return missingFiles.has(spec.file) && /^https:\/\/soundcloud\.com\//.test(spec.source?.url || "");
+}
+
 function audioUrl(spec) {
   return missingFiles.has(spec.file) ? spec.stream || null : spec.file;
 }
@@ -250,7 +255,7 @@ function showScene(index) {
   renderSoundBar(scene);
   // Load the scene's cues now, so each one starts quickly when pressed.
   for (const id of [...getSoundsFor(scene), ...getAlwaysSounds()]) {
-    if (audioUrl(manifest.sounds[id]) || youtubeFallback(manifest.sounds[id], false)) getAudio(id);
+    if (audioUrl(manifest.sounds[id]) || isSoundCloud(manifest.sounds[id]) || youtubeFallback(manifest.sounds[id], false)) getAudio(id);
   }
   setAmbience(scene);
   // A scene can start one of its cues on arrival (the thank-you slide's sing-along song); the
@@ -269,6 +274,9 @@ function showScene(index) {
   if (fallback) {
     message.hidden = true;
     useYouTubeBackground(fallback, info.loop !== false);
+    if (info.leader && info.main && !leader) {
+      leader = new LeaderCountdown($("leader-layer"), bgYT, info.main, () => (video.muted ? 0 : bg.volume));
+    }
     bg.play().catch(() => {});
     updateVolumes();
     wakeControls();
@@ -290,6 +298,7 @@ function showScene(index) {
 // Switch the background to a YouTube player for `fallback` (reusing the one already playing the
 // same video), or back to the <video> element when `fallback` is null.
 function useYouTubeBackground(fallback, loop) {
+  if (leader && leader.media.key !== fallback?.key) { leader.destroy(); leader = null; }
   if (!fallback) {
     if (bgYT) { bgYT.destroy(); bgYT = null; }
     video.hidden = false;
@@ -368,6 +377,7 @@ function renderCard(scene) {
 
 // ---- Sound cues --------------------------------------------------------------------------------
 
+const pressed = new Set(); // cues whose button has been pressed
 const audios = new Map(); // sound id -> HTMLAudioElement
 const DUCK = 0.25; // video and bed volume, relative to normal, while a sound effect plays
 let ambienceId = null; // the current scene's looping music bed, if any
@@ -385,6 +395,8 @@ function getAudio(id) {
         start: fallback.start, end: fallback.end, levels: fallback.levels, prime: spec.kind === "sfx", className: spec.showVideo ? "yt-cue-video" : "yt-cue",
       });
       audio.addEventListener("soundblocked", () => showToast("Click anywhere to turn the sound on."));
+    } else if (isSoundCloud(spec)) {
+      audio = new SCMedia($("yt-cues"), spec.source.url);
     } else if (spec.showVideo) {
       audio = el("video", "cue-video");
       audio.playsInline = true;
@@ -409,6 +421,7 @@ function getAudio(id) {
       if (audio.tagName === "VIDEO") audio.remove();
       audio.destroy?.();
       onSoundStopped(id);
+      if (!pressed.has(id)) return; // it failed while loading ahead; pressing it tries again
       showToast(FROM_DISK || ["localhost", "127.0.0.1"].includes(location.hostname)
         ? `Sound not built yet: python3 scripts/build_media.py ${id}`
         : "This sound isn't available in the online version.");
@@ -438,6 +451,7 @@ function toggleSound(id) {
     finishSound(id);
     return;
   }
+  pressed.add(id);
   const audio = getAudio(id);
   audio.currentTime = 0;
   clearInterval(ramps.get(audio)?.timer);
@@ -594,7 +608,7 @@ function makeSoundButton(id, className, shortcut) {
   });
   // Flag (but never disable) a cue whose file isn't built yet; a click still retries it.
   fileExists(manifest.sounds[id].file).then((ok) => {
-    ok = ok || Boolean(youtubeFallback(manifest.sounds[id], false)) || Boolean(manifest.sounds[id].stream);
+    ok = ok || Boolean(youtubeFallback(manifest.sounds[id], false)) || Boolean(manifest.sounds[id].stream) || isSoundCloud(manifest.sounds[id]);
     button.classList.toggle("missing", !ok);
     if (!ok) button.title = `Not built yet: python3 scripts/build_media.py ${id}`;
   });
