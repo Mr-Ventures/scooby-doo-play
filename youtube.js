@@ -49,9 +49,11 @@ class YTMedia extends EventTarget {
     this.levels = levels == null ? null : [].concat(levels);
     this.prime = prime;
     // A background keeps its place when paused, and stop() sets it resting: muted and unseen,
-    // playing its first seconds over and over at quarter speed. A player that waits paused would
-    // show YouTube's pause symbol over the scene for a few seconds each time it starts.
+    // playing on at quarter speed. YouTube shows its pause symbol for a few seconds after a paused
+    // player starts and after a jump, so a background picks up from wherever it is. Only a video
+    // used from 0:00 (the countdown, the Warner Bros. intro) jumps back to begin at its beginning.
     this.background = background;
+    this.fromTop = start === 0;
     this.resting = false;
     this.started = false; // played since it last rested
     this.loaded = false; // true once it is waiting at its start, ready to play at once
@@ -168,28 +170,35 @@ class YTMedia extends EventTarget {
     this.resting = true;
     this.player.mute();
     this.player.setPlaybackRate(0.25);
-    this._seekTo(this.start);
+    if (this.fromTop || this._restedLong()) this._seekTo(this.start);
     this.player.playVideo();
     this._pending = 0;
     this._seek = false;
     this.loaded = true;
   }
 
-  // Leave the resting state. The player may never stop "playing", so watch for it to reach the
-  // section's start before saying that it plays.
+  // While resting, stay near the start, in the part that is already loaded.
+  _restedLong() {
+    const t = this._clock() - this.start;
+    return !(t >= 0 && t < (this.fromTop ? 6 : 60));
+  }
+
+  // Leave the resting state. The player may never stop "playing", so watch it rather than wait
+  // for an event before saying that it plays.
   _wake() {
     this.resting = false;
     this.player.setPlaybackRate(1);
-    this._seekTo(this.start + this._pending);
-    const from = this.start + this._pending;
+    if (this.fromTop) this._seekTo(this.start);
     clearInterval(this._wakeCheck);
-    this._wakeCheck = setInterval(() => {
+    const check = () => {
       const t = this.player.getCurrentTime();
-      const arrived = this.player.getPlayerState() === 1 && t > from - 0.5 && t < from + 3;
-      if (!arrived && !this.paused) return;
+      const playing = this.player.getPlayerState() === 1 && (!this.fromTop || t < 3);
+      if (!playing && !this.paused) return;
       clearInterval(this._wakeCheck);
       if (!this.paused) this.dispatchEvent(new Event("playing"));
-    }, 30);
+    };
+    this._wakeCheck = setInterval(check, 30);
+    check();
   }
 
   // The volume to send to the player: ours, times the level for this moment of the video.
@@ -287,7 +296,7 @@ class YTMedia extends EventTarget {
       return;
     }
     if (this.resting) {
-      if (state === 0) this._rest();
+      if (state === 0) { this._seekTo(this.start); this.player.playVideo(); }
       return;
     }
     if (state === 1 && !this.paused) this.dispatchEvent(new Event("playing"));
@@ -295,8 +304,7 @@ class YTMedia extends EventTarget {
   }
 
   _checkEnd() {
-    // While resting, stay in the first seconds, which are already loaded.
-    if (this.resting && this._clock() > this.start + 6) this._seekTo(this.start);
+    if (this.resting && this._restedLong()) this._seekTo(this.start);
     if (this.paused || this.end == null || !this.player?.getCurrentTime) return;
     if (this._clock() >= this.end) this._reachedEnd();
   }

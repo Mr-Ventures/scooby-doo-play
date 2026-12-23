@@ -304,7 +304,7 @@ function showScene(index) {
 }
 
 // Online, each background has its own YouTube player, kept in this pool. A player loaded ahead of
-// time keeps to its first seconds, unseen, so its scene starts at once (see preloadScenes).
+// time plays on slowly, unseen, so its scene starts at once (see preloadScenes).
 const pool = new Map(); // fallback key -> YTMedia
 
 function getBackground(fallback, loop) {
