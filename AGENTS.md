@@ -41,7 +41,7 @@ step and no dependencies.
 | `scripts/serve.py` | Local HTTP server with Range support; also saves `lyrics/*.lrc` from the lyrics timer. |
 | `scripts/package.py` | Writes `data.js` and zips the folder. |
 | `scripts/dev/` | Test tools, listed below. |
-| `media/` | Sounds made for this play (Bongo Run, dramatic reveal, congratulations march) and the family's own files (BEWARE video, Scooby goodbye). In git and published. |
+| `media/` | Sounds made for this play (dramatic reveal, congratulations march) and the family's own files (BEWARE video, Scooby goodbye). In git and published. |
 | `videos/`, `sounds/`, `lyrics/` | Built media and lyrics. Gitignored, rebuilt from the manifest. |
 
 ## Running
@@ -63,7 +63,7 @@ frozen. Use the tools in `scripts/dev/`, which turn throttling off:
   (app.js globals such as `manifest`, `audios`, `toggleSound`, `loadLyrics`, `video` are in
   scope), prints the result and any page errors, and saves a screenshot. Example, check that
   a song silences the background:
-  `node scripts/dev/cdp_probe.mjs "http://localhost:8000/#scene=7&sound=thriller-no-lyrics" 3000 /tmp/p.png '({video: video.volume})'`
+  `node scripts/dev/cdp_probe.mjs "http://localhost:8000/#scene=7&sound=thriller" 3000 /tmp/p.png '({video: video.volume})'`
 - **`cdp_frames.mjs`:** a series of screenshots during playback (karaoke fill, animations).
 - **`onsets.py <file>`:** lists sharp hits; use it to check a knock has distinct knocks.
 - **`tick_check.py <file>`:** detects a steady ticking pulse.

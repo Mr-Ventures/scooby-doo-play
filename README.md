@@ -20,8 +20,8 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
   hidden. While a song plays, the background video's sound and any music bed go silent; while a
   sound effect plays, they drop lower. Moving to another scene cuts off every cue that is still
   playing. A ring on each playing button fills clockwise, showing how much of the cue is left.
-- **Thriller:** scene 6 has two Thriller buttons, one with karaoke lyrics and one without. Both
-  end on a record scratch, whether the song plays to the end or you stop it early.
+- **Thriller:** plays without lyrics for about 40 seconds, from just before the chorus until the
+  song goes instrumental. It ends on a record scratch, also when you stop it early.
 - **Countdown:** the 1969 opening plays full screen. At 30 the film-leader countdown fades in
   as a small framed inset; when the opening ends the count reads 15, the countdown grows to
   fill the screen by 10, and every number from 15 down beeps louder than the last.
@@ -44,7 +44,7 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
 - **Karaoke:** while a song with a karaoke file plays, its lyrics show over the scene's
   background on two rows, like a karaoke machine: the next line is already on screen while the
   current one is sung, and each word turns gold as it comes up. Dots count down the last three
-  seconds before the singing starts. "What's New Scooby-Doo" in scene 6 and Thriller have karaoke;
+  seconds before the singing starts. "What's New Scooby-Doo" in scene 6 has karaoke;
   the thank-you slide plays "What's New Scooby-Doo" without it.
 - **Welcome and thank-you cards:** the title, tagline and cast from the invitation fade in over
   a moonlit castle loop, in the invitation's gold and navy.
@@ -122,6 +122,8 @@ through the play.
   so the clock reads `growFrom` as the main video ends. The leader fades in as a gold-framed
   inset at `showAt` on the clock, grows to full screen between `growFrom` and `fullAt`, and holds
   `holdEnd` seconds after zero. `zeroAt` and `secondsPerNumber` describe the leader source.
+- **Streamed cues** (`"stream"` on a sound): the address the public site plays when the built file
+  isn't there, for a source that isn't on YouTube (Bongo Run).
 - **On-screen cues** (`"showVideo": true` on a sound): the cue is built as a video, and the site
   plays it over the scene's background while the cue runs, such as the conclusion's theme video.
   The video hides when it ends or when you move to another scene.

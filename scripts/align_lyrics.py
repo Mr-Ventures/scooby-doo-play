@@ -12,14 +12,14 @@ A line the first pass mostly missed is recognized again on its own short clip, w
 words as the prompt. Words whisper still didn't recognize get times spread between their
 recognized neighbours. Run it on a freshly downloaded file (build_media.py --force <id>), since
 it starts from the file's line times. Lines
-outside the sound's cue (Thriller is cut from the middle of the song) keep their line times.
+outside the sound's cue (a cue cut from the middle of a song) keep their line times.
 Accuracy, measured on test tracks of spoken words at known times over the site's music beds:
 word starts land within 0.08 s on average, and 80% within -0.08 to +0.16 s. Words heard
 from competing vocals can land far off, so matches only count inside their own line's time.
 The script prints only counts, never the lyrics.
 
 Usage (from family-play/scooby-doo/):
-  python3 scripts/align_lyrics.py whats-new-scooby-doo thriller
+  python3 scripts/align_lyrics.py whats-new-scooby-doo
 
 Needs whisper.cpp (brew install whisper-cpp) and a model file, by default
 ~/.cache/whisper-cpp/ggml-large-v3-turbo.bin (from huggingface.co/ggerganov/whisper.cpp), or
@@ -216,7 +216,7 @@ def main():
     if not MODEL.exists():
         sys.exit(f"no whisper model at {MODEL}; download ggml-large-v3-turbo.bin from "
                  "https://huggingface.co/ggerganov/whisper.cpp into ~/.cache/whisper-cpp/")
-    for sid in sys.argv[1:] or ["whats-new-scooby-doo", "thriller"]:
+    for sid in sys.argv[1:] or ["whats-new-scooby-doo"]:
         align(sid)
 
 

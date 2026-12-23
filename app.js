@@ -104,6 +104,12 @@ function youtubeFallback(spec, isVideo) {
   return { id, start, end, levels: source.levels || null, key: `${id}@${start}` };
 }
 
+// Where to load a cue's audio from: its built file, or online its "stream" address when it has one
+// (Bongo Run, whose source isn't on YouTube). Null when neither is there.
+function audioUrl(spec) {
+  return missingFiles.has(spec.file) ? spec.stream || null : spec.file;
+}
+
 // ---- Scene list --------------------------------------------------------------------------------
 
 function renderList() {
@@ -244,7 +250,7 @@ function showScene(index) {
   renderSoundBar(scene);
   // Load the scene's cues now, so each one starts quickly when pressed.
   for (const id of [...getSoundsFor(scene), ...getAlwaysSounds()]) {
-    if (!missingFiles.has(manifest.sounds[id].file) || youtubeFallback(manifest.sounds[id], false)) getAudio(id);
+    if (audioUrl(manifest.sounds[id]) || youtubeFallback(manifest.sounds[id], false)) getAudio(id);
   }
   setAmbience(scene);
   // A scene can start one of its cues on arrival (the thank-you slide's sing-along song); the
@@ -376,7 +382,7 @@ function getAudio(id) {
     if (fallback) {
       // Cue players sit in a small box in the corner while they play; a "showVideo" cue fills the screen.
       audio = new YTMedia($("yt-cues"), fallback.id, {
-        start: fallback.start, end: fallback.end, levels: fallback.levels, className: spec.showVideo ? "yt-cue-video" : "yt-cue",
+        start: fallback.start, end: fallback.end, levels: fallback.levels, prime: spec.kind === "sfx", className: spec.showVideo ? "yt-cue-video" : "yt-cue",
       });
       audio.addEventListener("soundblocked", () => showToast("Click anywhere to turn the sound on."));
     } else if (spec.showVideo) {
@@ -391,7 +397,7 @@ function getAudio(id) {
       audio.addEventListener("ended", hideUnlessHeld);
       $("video").after(audio);
     } else {
-      audio = new Audio(spec.file);
+      audio = new Audio(audioUrl(spec) || spec.file);
     }
     audio.preload = "auto";
     audio.loop = Boolean(manifest.sounds[id].loop);
@@ -447,14 +453,27 @@ function toggleSound(id) {
 
 // Stop a cue the way the show ends it: a cue with "stopWith" (Thriller) cuts off on that
 // sound (a record scratch), whether it reaches its end or is stopped early.
+// The song keeps going until the scratch is heard, so there is no gap between the two.
+const finishing = new Set();
 function finishSound(id) {
   const then = manifest.sounds[id].stopWith;
-  stopSound(id);
-  if (then && manifest.sounds[then]) {
-    const audio = getAudio(then);
-    audio.currentTime = 0;
-    audio.play().then(() => { refreshSoundButtons(); updateVolumes(); watchProgress(); }).catch(() => {});
+  if (!then || !manifest.sounds[then]) {
+    stopSound(id);
+    return;
   }
+  if (finishing.has(id)) return;
+  finishing.add(id);
+  const audio = getAudio(then);
+  const cut = () => {
+    if (!finishing.delete(id)) return;
+    audio.removeEventListener("playing", cut);
+    stopSound(id);
+  };
+  audio.addEventListener("playing", cut);
+  setTimeout(cut, 600); // in case the scratch can't start
+  audio.currentTime = 0;
+  audio.volume = 1;
+  audio.play().then(watchProgress).catch(cut);
 }
 
 // While cues play, fill each playing button's ring with the share of the cue already played,
@@ -489,6 +508,7 @@ function stopSound(id) {
 }
 
 function stopAllSounds() {
+  finishing.clear();
   for (const id of [...audios.keys()]) stopSound(id);
   ambienceId = null;
 }
@@ -574,7 +594,7 @@ function makeSoundButton(id, className, shortcut) {
   });
   // Flag (but never disable) a cue whose file isn't built yet; a click still retries it.
   fileExists(manifest.sounds[id].file).then((ok) => {
-    ok = ok || Boolean(youtubeFallback(manifest.sounds[id], false));
+    ok = ok || Boolean(youtubeFallback(manifest.sounds[id], false)) || Boolean(manifest.sounds[id].stream);
     button.classList.toggle("missing", !ok);
     if (!ok) button.title = `Not built yet: python3 scripts/build_media.py ${id}`;
   });

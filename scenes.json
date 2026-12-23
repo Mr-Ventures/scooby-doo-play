@@ -190,20 +190,15 @@
     },
     "thriller": {
       "file": "sounds/thriller.m4a",
-      "label": "Thriller with lyrics (3:38–4:40)",
+      "label": "Thriller (no lyrics)",
       "kind": "music",
-      "start": 218,
-      "duration": 62,
+      "start": 214.6,
+      "duration": 39.8,
       "source": {
         "url": "https://www.youtube.com/watch?v=sO4vI8P88NM",
         "title": "Thriller (album version)",
         "channel": "Michael Jackson",
         "levels": [48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,49,46,49,47,50,52,53,50,48,47,50,49,52,50,53,50,51,47,46,45,46,47,46,47,48,51,53,49,49,48,50,48,49,50,54,56,61,64,71,68,71,68,74,70,71,62,58,55,60,59,60,58,63,60,59,59,60,58,57,62,61,59,53,53]
-      },
-      "lyrics": {
-        "file": "lyrics/thriller.lrc",
-        "offset": 218,
-        "lrclibId": 20145278
       },
       "stopWith": "record-scratch",
       "fadeOut": 0
@@ -233,11 +228,15 @@
       "solo": true
     },
     "bongo-run": {
-      "file": "media/bongo-run.m4a",
+      "file": "sounds/bongo-run.m4a",
       "label": "Bongo Run",
       "kind": "sfx",
       "key": "b",
-      "description": "Made for this play (an original recording, so it can be published)."
+      "stream": "https://www.myinstants.com/media/sounds/bongo-run-sfx.mp3",
+      "source": {
+        "url": "https://www.myinstants.com/en/instant/bongo-run-sfx-43340/",
+        "title": "Bongo Run (SFX)"
+      }
     },
     "fog-horn": {
       "file": "sounds/fog-horn.m4a",
@@ -296,17 +295,12 @@
       "file": "sounds/record-scratch.m4a",
       "label": "Record scratch",
       "kind": "sfx",
-      "duration": 1.0,
-      "trimSilence": true,
+      "duration": 0.65,
       "source": {
         "url": "https://www.youtube.com/watch?v=gNHooTszyW4",
         "title": "Record scratch Sound Effect (download)"
-      }
-    },
-    "thriller-no-lyrics": {
-      "variantOf": "thriller",
-      "label": "Thriller, no lyrics",
-      "lyrics": null
+      },
+      "start": 0.66
     },
     "whats-new-no-lyrics": {
       "variantOf": "whats-new-scooby-doo",
@@ -477,13 +471,12 @@
       "sounds": [
         "whats-new-scooby-doo",
         "thriller",
-        "thriller-no-lyrics",
         "record-scratch",
         "running-footsteps"
       ],
       "cues": [
         "“What’s New Scooby-Doo” plays for the chase, with karaoke lyrics over the background for the sing-along.",
-        "Boombox: Thriller, 3:38 to 4:40, ending on a record scratch (stopping Thriller early also scratches).",
+        "Boombox: Thriller, from just before the chorus until it goes instrumental (about 40 seconds), ending on a record scratch (stopping Thriller early also scratches).",
         "Running-footsteps sting as Shaggy and Scooby run off."
       ]
     },

@@ -40,13 +40,14 @@ class YTMedia extends EventTarget {
   // host: element the player goes in. options: start and end in seconds (end optional), loop, and
   // levels: the volume (0 to 100) for each second of the video from 0:00, which evens out loud and
   // quiet parts and different videos. One number sets the whole video's volume.
-  constructor(host, videoId, { start = 0, end = null, loop = false, className = "", levels = null } = {}) {
+  constructor(host, videoId, { start = 0, end = null, loop = false, className = "", levels = null, prime = false } = {}) {
     super();
     this.videoId = videoId;
     this.start = start;
     this.end = end;
     this.loop = loop;
     this.levels = levels == null ? null : [].concat(levels);
+    this.prime = prime;
     this.paused = true;
     this.preload = "auto";
     this.failed = false;
@@ -73,6 +74,7 @@ class YTMedia extends EventTarget {
           onReady: () => {
             this._applyVolume();
             resolve(this.player);
+            if (this.prime && this.paused) this._primeNow();
           },
           onStateChange: (event) => this._onState(event.data),
           onError: () => {
@@ -94,6 +96,8 @@ class YTMedia extends EventTarget {
   }
 
   set currentTime(value) {
+    // Already waiting at the start: seeking again would only add a delay.
+    if (this.prime && value === 0 && this.paused && !this._seek) return;
     this._pending = value;
     this._seek = true;
   }
@@ -116,6 +120,23 @@ class YTMedia extends EventTarget {
     this.player.setVolume(this._sent);
     // YouTube's player keeps a faint sound at volume 0, so mute it to make it silent.
     if (this._muted || this._sent === 0) this.player.mute(); else this.player.unMute();
+  }
+
+  // "prime": load the section by playing it muted for a moment, then wait paused at its first
+  // sound, so a short effect is heard as soon as its button is pressed.
+  _primeNow() {
+    this._priming = true;
+    this.player.mute();
+    this.player.seekTo(this.start, true);
+    this.player.playVideo();
+  }
+
+  // Go back to the section's start while paused, ready for the next play.
+  _rewind() {
+    this.player.seekTo(this.start, true);
+    this.player.pauseVideo();
+    this._pending = 0;
+    this._seek = false;
   }
 
   // The volume to send to the player: ours, times the level for this moment of the video.
@@ -144,6 +165,7 @@ class YTMedia extends EventTarget {
     this.box.classList.add("on");
     return this.ready.then(() => {
       if (this.paused || this.failed) return;
+      this._priming = false;
       if (this._seek) this.player.seekTo(this.start + this._pending, true);
       this._seek = false;
       this._pending = 0;
@@ -177,6 +199,7 @@ class YTMedia extends EventTarget {
     this.paused = true;
     this.box.classList.remove("on");
     this.player?.pauseVideo?.();
+    if (this.prime && this.player?.seekTo) this._rewind();
   }
 
   destroy() {
@@ -191,6 +214,13 @@ class YTMedia extends EventTarget {
   _onState(state) {
     // Turn off YouTube's automatic captions, which would show over the scene.
     if (state === 1) { try { this.player.unloadModule("captions"); this.player.unloadModule("cc"); } catch {} }
+    if (state === 1 && this._priming) {
+      this._priming = false;
+      this.player.pauseVideo();
+      this._rewind();
+      return;
+    }
+    if (state === 1 && !this.paused) this.dispatchEvent(new Event("playing"));
     if (state === 0) this._reachedEnd(); // YT.PlayerState.ENDED
   }
 
@@ -208,6 +238,7 @@ class YTMedia extends EventTarget {
     }
     this.paused = true;
     this.player.pauseVideo();
+    if (this.prime) this._rewind();
     this.box.classList.remove("on");
     this.dispatchEvent(new Event("ended"));
   }
