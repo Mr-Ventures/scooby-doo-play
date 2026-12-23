@@ -42,7 +42,7 @@ step and no dependencies.
 | `scripts/serve.py` | Local HTTP server with Range support; also saves `lyrics/*.lrc` from the lyrics timer. |
 | `scripts/package.py` | Writes `data.js` and zips the folder. |
 | `scripts/dev/` | Test tools, listed below. |
-| `media/` | Sounds made for this play (ominous knock, countdown finale, dramatic reveal, congratulations march) and the family's own files (BEWARE video, Scooby goodbye). In git and published. |
+| `media/` | Sounds made for this play (ominous knock, countdown finale, dramatic reveal) and the family's own files (BEWARE video, Scooby goodbye). In git and published. |
 | `videos/`, `sounds/`, `lyrics/` | Built media and lyrics. Gitignored, rebuilt from the manifest. |
 
 ## Running

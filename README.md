@@ -37,7 +37,7 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
   can't be processed, `"levels"` on a `source` gives the player's volume (0 to 100) for each
   second of the YouTube video. A `"solo": true` effect (the Phantom stinger) silences everything else.
 - **Scene music beds:** a scene can have a looping music bed under its video. The conclusion
-  plays a congratulations march with no lyrics. Its first button shows the "What's New,
+  plays Kool & The Gang's "Celebration". Its first button shows the "What's New,
   Scooby-Doo?" theme video; the other two play the MxPx and First To Eleven covers of
   "Scooby-Doo, Where Are You?".
 - **Brightness:** the ☀ slider in the player's corner brightens or darkens the video; the
