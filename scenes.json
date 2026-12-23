@@ -257,12 +257,16 @@
       "kind": "sfx",
       "key": "c",
       "carryOver": true,
+      "stream": "https://www.myinstants.com/media/sounds/audience-clapping-pack-5.mp3",
+      "streamStart": 0.28,
+      "streamEnd": 6.85,
+      "trimSilence": true,
+      "duration": 6.6,
       "source": {
-        "url": "https://www.youtube.com/watch?v=rSpi007Jj7w",
-        "title": "Applause with Clapping Only - Medium - Free Sound Effect",
-        "channel": "Frontman Media"
+        "url": "https://www.myinstants.com/en/instant/audience-clapping-pack-5-6329/",
+        "title": "Audience Clapping Pack 5"
       },
-      "description": "Theater audience, clapping only, 19 seconds. For when a scene ends and the curtains close."
+      "description": "Audience clapping at full strength from the first moment, 6.5 seconds. For when a scene ends and the curtains close."
     },
     "bongo-run": {
       "file": "sounds/bongo-run.m4a",

@@ -137,7 +137,8 @@ through the play.
   inset at `showAt` on the clock, grows to full screen between `growFrom` and `fullAt`, and holds
   `holdEnd` seconds after zero. `zeroAt` and `secondsPerNumber` describe the leader source.
 - **Streamed cues** (`"stream"` on a sound): the address the public site plays when the built file
-  isn't there, for a source that isn't on YouTube (Bongo Run, Dun dun dun).
+  isn't there, for a source that isn't on YouTube (Bongo Run, Dun dun dun, Applause).
+  `"streamStart"` and `"streamEnd"` play only that part of it, in seconds.
 - **On-screen cues** (`"showVideo": true` on a sound): the cue is built as a video, and the site
   plays it over the scene's background while the cue runs, such as the BEWARE video in the pantry.
   The video hides when it ends or when you move to another scene.

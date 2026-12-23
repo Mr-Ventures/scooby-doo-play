@@ -530,6 +530,12 @@ function getAudio(id) {
       $("video").after(audio);
     } else {
       audio = new Audio(audioUrl(spec) || spec.file);
+      // Play only part of a "stream": wait at streamStart, past any silence, and stop at streamEnd.
+      if (missingFiles.has(spec.file) && spec.stream) {
+        audio.startAt = spec.streamStart || 0;
+        audio.addEventListener("loadedmetadata", () => { if (audio.paused) rewind(audio); });
+        if (spec.streamEnd) audio.addEventListener("timeupdate", () => { if (audio.currentTime >= spec.streamEnd) stopSound(id); });
+      }
     }
     audio.preload = "auto";
     audio.loop = Boolean(manifest.sounds[id].loop);
@@ -549,6 +555,12 @@ function getAudio(id) {
     audios.set(id, audio);
   }
   return audios.get(id);
+}
+
+// Back to the start. A cue already waiting there isn't moved, as that would only add a delay.
+function rewind(audio) {
+  const start = audio.startAt || 0;
+  if (!start || Math.abs(audio.currentTime - start) > 0.01) audio.currentTime = start;
 }
 
 function isPlaying(id) {
@@ -579,7 +591,7 @@ function toggleSound(id) {
     }
   }
   const audio = getAudio(id);
-  audio.currentTime = 0;
+  rewind(audio);
   clearInterval(ramps.get(audio)?.timer);
   ramps.delete(audio);
   audio.volume = manifest.sounds[id].kind === "music" ? MUSIC : 1;
@@ -652,7 +664,7 @@ function stopSound(id) {
   const audio = audios.get(id);
   if (!audio) return;
   audio.pause();
-  audio.currentTime = 0;
+  rewind(audio);
   if (audio.tagName === "VIDEO") audio.hidden = true;
   onSoundStopped(id);
 }
