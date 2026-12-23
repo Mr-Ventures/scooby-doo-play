@@ -38,6 +38,10 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
 - **Loud songs:** `"fullVolume": true` (What's New Scooby-Doo, Thriller with its record scratch, and the
   closing songs) plays a sound at the
   player's maximum. Everything else is turned down 10 dB (`EFFECTS` in `app.js`), so set the TV's volume by these songs.
+- **Your songs:** the button at the top of the scene list plays a loud song from your own file, about
+  5 dB above YouTube's maximum. The file stays in that browser and is never uploaded, so pick it on the
+  computer that runs the show. If the song starts in the wrong place, change "Starts at"
+  (`"ownFile"` on a sound sets it for a recording of that length).
 - **Loud effects:** music and scene videos play at 40% of the effects' volume (`MUSIC` in `app.js`), so sound effects are
   about 10 dB above them, twice as loud to the ear.
 - **BEWARE:** scene 4's first button plays the video of the text appearing. It holds on BEWARE

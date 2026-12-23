@@ -197,6 +197,10 @@
       "kind": "music",
       "fullVolume": true,
       "start": 214.6,
+      "ownFile": {
+        "length": 201.1,
+        "start": 133.3
+      },
       "duration": 39.8,
       "source": {
         "url": "https://www.youtube.com/watch?v=sO4vI8P88NM",

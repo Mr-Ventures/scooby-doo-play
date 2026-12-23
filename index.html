@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Scooby-Doo: Moonscar Island · Scenes</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
   <script>
     // Apply the saved theme before first paint so the page doesn't flash.
     const savedTheme = localStorage.getItem("theme");
@@ -19,6 +19,7 @@
       <a class="chip" href="https://docs.google.com/document/d/1CeoOXqXG7CKL70KjSVN8yJE6a5d_Joxmw01KCcbPW_Y/edit?usp=sharing"
          target="_blank" rel="noopener">📜 Script</a>
       <a class="chip" href="lyrics-timer.html" title="Time a song's lyrics for the karaoke display">🎤 Lyrics</a>
+      <button id="songs-open" class="chip" type="button" title="Play songs from your own files, louder than YouTube">🎵 Your songs</button>
       <button id="theme-toggle" class="chip" type="button" aria-label="Toggle light or dark mode">◐ Theme</button>
     </nav>
   </header>
@@ -31,6 +32,14 @@
       <kbd>Esc</kbd> shrink to the mini player, then close.</p>
     <ol id="scene-list" class="scene-list"></ol>
   </main>
+
+  <dialog id="songs" class="songs" aria-labelledby="songs-title">
+    <h2 id="songs-title">Your songs</h2>
+    <p>Choose your own file for a song to play it louder than YouTube can. Files stay in this browser
+      on this computer and are never uploaded, so do this on the computer that runs the show.</p>
+    <div id="song-list"></div>
+    <button id="songs-close" class="chip" type="button">Done</button>
+  </dialog>
 
   <div id="player" class="player" hidden>
     <video id="video" playsinline preload="auto"></video>
@@ -72,6 +81,7 @@
   <script src="youtube.js?v=15"></script>
   <script src="soundcloud.js?v=1"></script>
   <script src="countdown.js?v=2"></script>
-  <script src="app.js?v=29"></script>
+  <script src="app.js?v=30"></script>
+  <script src="songs.js?v=1"></script>
 </body>
 </html>

@@ -500,3 +500,27 @@ kbd {
 
 /* The closed player stays laid out but unseen, so scenes can load in it ahead of time. */
 .player[hidden] { display: block !important; inset: 0; width: auto; height: auto; visibility: hidden; opacity: 0; pointer-events: none; z-index: -1; }
+
+/* The "Your songs" window (songs.js) */
+.songs {
+  width: min(560px, calc(100vw - 24px)); padding: 20px; margin: auto;
+  background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 14px;
+}
+.songs::backdrop { background: rgb(0 0 0 / 0.6); }
+.songs h2 { margin: 0 0 6px; font-size: 1.2rem; }
+.songs p { margin: 0 0 8px; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+.song-row { padding: 12px 0; border-top: 1px solid var(--border); }
+.song-row[inert] { opacity: 0.6; }
+.song-name { font-weight: 600; }
+.song-status { margin: 2px 0 8px; color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.song-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.song-tools [hidden] { display: none; }
+.song-pick { position: relative; cursor: pointer; }
+.song-pick input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.song-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.song-start { font-size: 0.85rem; color: var(--muted); }
+.song-start input {
+  width: 5.5em; padding: 5px 8px; font: inherit; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+}
+#songs-close { margin-top: 6px; }

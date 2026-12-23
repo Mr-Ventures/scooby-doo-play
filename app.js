@@ -424,7 +424,8 @@ async function preloadScenes() {
       if (fallback) media.push(getBackground(fallback, info.loop !== false));
       for (const id of [...getToySounds(), scene.ambience, ...getSoundsFor(scene)]) {
         if (!id) continue;
-        if (youtubeFallback(manifest.sounds[id], false)) media.push(getAudio(id));
+        if (ownSongs.has(id)) getAudio(id);
+        else if (youtubeFallback(manifest.sounds[id], false)) media.push(getAudio(id));
       }
       await until(() => media.every((m) => m.failed || m.loaded || !m.paused), 12);
     }
@@ -517,8 +518,11 @@ function getAudio(id) {
   if (!audios.has(id)) {
     const spec = manifest.sounds[id];
     let audio;
-    const fallback = youtubeFallback(spec, false);
-    if (fallback) {
+    const own = ownSongs.get(id); // the person's own file for this song (songs.js)
+    const fallback = !own && youtubeFallback(spec, false);
+    if (own) {
+      audio = new Audio(own);
+    } else if (fallback) {
       // Cue players sit in a small box in the corner while they play; a "showVideo" cue fills the screen.
       audio = new YTMedia($("yt-cues"), fallback.id, {
         start: fallback.start, end: fallback.end, fade: fallback.fade, levels: fallback.levels, prime: true, className: spec.showVideo ? "yt-cue-video" : "yt-cue",
@@ -556,6 +560,7 @@ function getAudio(id) {
       if (audio.tagName === "VIDEO") audio.remove();
       audio.destroy?.();
       onSoundStopped(id);
+      if (ownSongs.delete(id)) return; // YouTube plays it on the next press
       if (!pressed.has(id)) return; // it failed while loading ahead; pressing it tries again
       showToast(FROM_DISK || ["localhost", "127.0.0.1"].includes(location.hostname)
         ? `Sound not built yet: python3 scripts/build_media.py ${id}`
@@ -564,6 +569,15 @@ function getAudio(id) {
     audios.set(id, audio);
   }
   return audios.get(id);
+}
+
+// Forget a cue's player, so that the next press makes a new one.
+function dropAudio(id) {
+  const audio = audios.get(id);
+  if (!audio) return;
+  if (isPlaying(id)) stopSound(id);
+  audios.delete(id);
+  audio.destroy?.();
 }
 
 // Back to the start. A cue already waiting there isn't moved, as that would only add a delay.
@@ -1069,7 +1083,7 @@ document.addEventListener("keydown", (event) => {
       $("play-title").textContent = data.title;
       document.title = `${data.title} · Scenes`;
     }
-    return checkMissing();
+    return Promise.all([checkMissing(), loadOwnSongs()]);
   })
   .then(() => {
     const data = manifest;
