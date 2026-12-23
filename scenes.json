@@ -404,6 +404,7 @@
       "file": "sounds/celebration.m4a",
       "label": "Celebration",
       "kind": "ambience",
+      "boost": 10,
       "loop": true,
       "duration": 254,
       "source": {
@@ -630,7 +631,8 @@
         "whats-new-no-lyrics",
         "scooby-goodbye"
       ],
-      "autoplay": "whats-new-no-lyrics"
+      "autoplay": "whats-new-no-lyrics",
+      "effectsOnTop": true
     }
   ]
 }

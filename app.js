@@ -507,8 +507,15 @@ const MUSIC = 0.4 * EFFECTS;
 // loud as they can. They can go no higher, so everything else is turned down by EFFECTS instead.
 const getCueVolume = (id) => {
   const spec = manifest.sounds[id];
-  return spec.fullVolume ? 1 : spec.kind === "music" ? MUSIC : EFFECTS;
+  if (spec.fullVolume) return 1;
+  if (spec.kind === "music") return MUSIC;
+  // In an "effectsOnTop" scene (the thank-yous) the music doesn't make room for an effect, so the
+  // effect plays at full volume to be heard over it.
+  return manifest.scenes[current]?.effectsOnTop ? 1 : EFFECTS;
 };
+// A music bed's normal volume. "boost" (in dB) raises one above the others: Celebration's 10 dB
+// makes it twice as loud to the ear.
+const getBedVolume = (id) => Math.min(1, MUSIC * 10 ** ((manifest.sounds[id].boost || 0) / 20));
 const DUCK = 0.25; // video and bed volume, relative to normal, while a sound effect plays
 let ambienceId = null; // the current scene's looping music bed, if any
 
@@ -715,7 +722,7 @@ function setAmbience(scene) {
   ambienceId = next;
   if (next) {
     const audio = getAudio(next);
-    audio.volume = MUSIC;
+    audio.volume = getBedVolume(next);
     audio.play().catch(() => {});
   }
   updateVolumes();
@@ -733,18 +740,19 @@ function getBackgroundVolume(scene) {
 // song plays (a "music" cue such as Thriller) or a "solo" effect (the Phantom stinger), the video
 // and the bed are silent; while any other sound effect plays, they drop to DUCK, and so does a
 // song. Everything comes back when the cue ends.
-// A "keepBackground" cue (BEWARE, the pirate ghost) leaves all of it playing as it was.
+// A "keepBackground" cue (BEWARE, the pirate ghost) leaves all of it playing as it was,
+// and so does every effect in an "effectsOnTop" scene.
 function updateVolumes() {
   const scene = manifest.scenes[current] || {};
   const playing = [...audios.keys()].filter((id) => isCue(id) && isPlaying(id));
   const songs = playing.filter((id) => manifest.sounds[id].kind === "music");
-  const effects = playing.filter((id) => manifest.sounds[id].kind !== "music" && !manifest.sounds[id].keepBackground);
+  const effects = scene.effectsOnTop ? [] : playing.filter((id) => manifest.sounds[id].kind !== "music" && !manifest.sounds[id].keepBackground);
   const solo = effects.some((id) => manifest.sounds[id].solo);
   const level = songs.length || solo ? 0 : effects.length ? DUCK : 1;
   const base = ambienceId ? (scene.ambienceVideoVolume ?? 0.3) * MUSIC : getBackgroundVolume(scene);
   rampVolume(bg, base * level);
   const bed = ambienceId && audios.get(ambienceId);
-  if (bed) rampVolume(bed, level * MUSIC);
+  if (bed) rampVolume(bed, level * getBedVolume(ambienceId));
   for (const id of songs) rampVolume(audios.get(id), (effects.length ? DUCK : 1) * getCueVolume(id));
 }
 
