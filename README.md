@@ -29,8 +29,8 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
 - **Thank-you slide:** "What's New Scooby-Doo" starts as soon as the slide opens, with no
   lyrics, and loops until you stop it. The second button is the Scooby goodbye.
 - **Toy box** (<kbd>T</kbd> opens and closes it) sits in the bottom-left corner of every scene and holds
-  sound effects to play at any time, starting with Bongo Run (<kbd>B</kbd>) and
-  Dun dun dun (<kbd>D</kbd>). To add one, define it
+  sound effects to play at any time, starting with Bongo Run (<kbd>B</kbd>),
+  Dun dun dun (<kbd>D</kbd>) and the Laugh track (<kbd>L</kbd>). To add one, define it
   under `"sounds"` in `scenes.json`, give it a `"key"` if you like, and list it under `"toybox"`.
 - **Background label:** in small text under the toy box are the scenes that the background showing
   now is meant for.
@@ -132,7 +132,7 @@ through the play.
   inset at `showAt` on the clock, grows to full screen between `growFrom` and `fullAt`, and holds
   `holdEnd` seconds after zero. `zeroAt` and `secondsPerNumber` describe the leader source.
 - **Streamed cues** (`"stream"` on a sound): the address the public site plays when the built file
-  isn't there, for a source that isn't on YouTube (Bongo Run).
+  isn't there, for a source that isn't on YouTube (Bongo Run, Dun dun dun).
 - **On-screen cues** (`"showVideo": true` on a sound): the cue is built as a video, and the site
   plays it over the scene's background while the cue runs, such as the BEWARE video in the pantry.
   The video hides when it ends or when you move to another scene.

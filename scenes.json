@@ -229,12 +229,23 @@
       "label": "Dun dun dun",
       "kind": "sfx",
       "key": "d",
-      "duration": 4.5,
+      "stream": "https://www.myinstants.com/media/sounds/dun-dun-dun-sound-effect-brass_8nFBccR.mp3",
       "source": {
-        "url": "https://www.youtube.com/watch?v=yDCMyCQlfbE",
-        "title": "Dramatic Dun Dun Dun Sound Effect (No Copyright)"
+        "url": "https://www.myinstants.com/en/instant/dun-dun-dunnnnnnnn-68584/",
+        "title": "dun dun dunnnnnnnn"
       },
       "solo": true
+    },
+    "laugh-track": {
+      "file": "sounds/laugh-track.m4a",
+      "label": "Laugh track",
+      "kind": "sfx",
+      "key": "l",
+      "source": {
+        "url": "https://www.youtube.com/watch?v=4VTBMznLrWs",
+        "title": "Sitcom Laugh Track",
+        "channel": "SamGordonRHK"
+      }
     },
     "bongo-run": {
       "file": "sounds/bongo-run.m4a",
@@ -399,7 +410,8 @@
   },
   "toybox": [
     "bongo-run",
-    "dun-dun-dun"
+    "dun-dun-dun",
+    "laugh-track"
   ],
   "scenes": [
     {
