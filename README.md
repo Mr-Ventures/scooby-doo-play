@@ -39,7 +39,8 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
 - **Scene music beds:** a scene can have a looping music bed under its video. The conclusion
   plays Kool & The Gang's "Celebration". The buttons
   play the MxPx and First To Eleven covers. A closing song loops while the **↻ Loop** switch next to it
-  is on, as it is at first (`"loopToggle": true`).
+  is on, as it is at first (`"loopToggle": true`), and starting one
+  stops the other.
 - **Fast scene changes:** online, the site loads every scene ahead of time, nearest first (on a
   phone, only the scenes on either side), and keeps the old picture up until the new one moves.
 - **Brightness:** the ☀ slider in the player's corner brightens or darkens the video; the

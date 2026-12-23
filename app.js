@@ -539,6 +539,12 @@ function toggleSound(id) {
     return;
   }
   pressed.add(id);
+  // Only one looping song at a time: starting one ends the other.
+  if (manifest.sounds[id].loopToggle) {
+    for (const other of audios.keys()) {
+      if (other !== id && manifest.sounds[other].loopToggle && isPlaying(other)) stopSound(other);
+    }
+  }
   const audio = getAudio(id);
   audio.currentTime = 0;
   clearInterval(ramps.get(audio)?.timer);
