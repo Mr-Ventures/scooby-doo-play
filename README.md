@@ -28,7 +28,10 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
   fill the screen by 10, and every number from 15 down beeps louder than the last.
 - **Thank-you slide:** "What's New Scooby-Doo" starts as soon as the slide opens, with no
   lyrics, and loops until you stop it. The second button is the Scooby goodbye.
-- **Bongo Run** sits in the bottom-left corner of every scene (or press <kbd>B</kbd>). Under it,
+- **Toy box** (<kbd>T</kbd> opens and closes it) sits in the bottom-left corner of every scene and holds
+  sound effects to play at any time, starting with Dun dun dun (<kbd>D</kbd>). To add one, define it
+  under `"sounds"` in `scenes.json`, give it a `"key"` if you like, and list it under `"toybox"`.
+- **Bongo Run** sits just below, in the bottom-left corner of every scene (or press <kbd>B</kbd>). Under it,
   in small text, are the scenes that the background showing now is meant for. `"always"` in
   `scenes.json` lists the cues that every scene has.
 - **BEWARE:** scene 4's first button plays the video of the text appearing. It holds on BEWARE

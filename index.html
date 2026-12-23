@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Scooby-Doo: Moonscar Island · Scenes</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
   <script>
     // Apply the saved theme before first paint so the page doesn't flash.
     const savedTheme = localStorage.getItem("theme");
@@ -26,6 +26,7 @@
   <main>
     <p class="hint">Click a scene to play its background full screen.
       In the player: <kbd>←</kbd> <kbd>→</kbd> change scene, <kbd>1</kbd>–<kbd>9</kbd> play the scene's sounds, <kbd>B</kbd> Bongo Run,
+      <kbd>D</kbd> Dun dun dun, <kbd>T</kbd> toy box,
       <kbd>Space</kbd> pause, <kbd>M</kbd> mute, <kbd>F</kbd> full screen or mini player,
       <kbd>Esc</kbd> shrink to the mini player, then close.</p>
     <ol id="scene-list" class="scene-list"></ol>
@@ -45,6 +46,8 @@
     <div id="player-message" class="player-message" hidden></div>
 
     <div class="player-left">
+      <button id="toybox-toggle" class="ctl toybox-toggle" type="button" title="Open or close the toy box (T)" aria-controls="toys">🧸 Toy box</button>
+      <div id="toys" class="sound-bar"></div>
       <div id="always-bar" class="sound-bar"></div>
       <div id="bg-scenes" class="bg-scenes"></div>
     </div>
@@ -70,6 +73,6 @@
   <script src="youtube.js?v=12"></script>
   <script src="soundcloud.js?v=1"></script>
   <script src="countdown.js?v=2"></script>
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

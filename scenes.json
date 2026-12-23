@@ -224,6 +224,18 @@
       },
       "solo": true
     },
+    "dun-dun-dun": {
+      "file": "sounds/dun-dun-dun.m4a",
+      "label": "Dun dun dun",
+      "kind": "sfx",
+      "key": "d",
+      "duration": 4,
+      "source": {
+        "url": "https://www.youtube.com/watch?v=Bnmp_oAHRC0",
+        "title": "Dun Dun Dun - Sound Effect (HD)"
+      },
+      "solo": true
+    },
     "bongo-run": {
       "file": "sounds/bongo-run.m4a",
       "label": "Bongo Run",
@@ -387,6 +399,9 @@
   },
   "always": [
     "bongo-run"
+  ],
+  "toybox": [
+    "dun-dun-dun"
   ],
   "scenes": [
     {

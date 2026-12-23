@@ -47,9 +47,16 @@ function getSoundsFor(scene) {
   return (scene.sounds || []).filter((id) => manifest.sounds[id]);
 }
 
-// Cues listed under "always" in scenes.json have a button in the bottom-left corner of every scene.
+// The toy box, in the bottom-left corner of every scene: the cues listed under "toybox" in
+// scenes.json, then those under "always", which stay on screen while the box is closed.
+function getToySounds() {
+  return (manifest.toybox || []).filter((id) => manifest.sounds[id]);
+}
 function getAlwaysSounds() {
   return (manifest.always || []).filter((id) => manifest.sounds[id]);
+}
+function getEverywhereSounds() {
+  return [...getToySounds(), ...getAlwaysSounds()];
 }
 
 // Opened straight from disk (file://), the browser blocks fetch, so the page reads the manifest
@@ -254,7 +261,7 @@ function showScene(index) {
   renderCard(scene);
   renderSoundBar(scene);
   // Load the scene's cues now, so each one starts quickly when pressed.
-  for (const id of [...getSoundsFor(scene), ...getAlwaysSounds()]) {
+  for (const id of [...getSoundsFor(scene), ...getEverywhereSounds()]) {
     if (audioUrl(manifest.sounds[id]) || isSoundCloud(manifest.sounds[id]) || youtubeFallback(manifest.sounds[id], false)) getAudio(id);
   }
   setAmbience(scene);
@@ -391,7 +398,7 @@ async function preloadScenes() {
       const fallback = info && youtubeFallback(info, true);
       const media = [];
       if (fallback) media.push(getBackground(fallback, info.loop !== false));
-      for (const id of [scene.ambience, ...getSoundsFor(scene)]) {
+      for (const id of [...getEverywhereSounds(), scene.ambience, ...getSoundsFor(scene)]) {
         if (id && youtubeFallback(manifest.sounds[id], false)) media.push(getAudio(id));
       }
       await until(() => media.every((m) => m.failed || m.loaded), 12);
@@ -737,9 +744,11 @@ function renderSoundBar(scene) {
     bar.append(pair);
   });
   // Bottom left: the cues every scene has, and which scenes the background showing now is for.
-  const always = $("always-bar");
-  always.innerHTML = "";
-  getAlwaysSounds().forEach((id) => always.append(makeSoundButton(id, "ctl sound", manifest.sounds[id].key?.toUpperCase())));
+  for (const [box, ids] of [[$("toys"), getToySounds()], [$("always-bar"), getAlwaysSounds()]]) {
+    box.innerHTML = "";
+    ids.forEach((id) => box.append(makeSoundButton(id, "ctl sound", manifest.sounds[id].key?.toUpperCase())));
+  }
+  $("toybox-toggle").hidden = !getToySounds().length;
   const users = manifest.scenes.filter((other) => other.video === scene.video);
   const names = users.map((other) => (other.badge ? other.title : other.id)).join(", ");
   const word = users.every((other) => other.badge) ? "" : users.length > 1 ? "scenes " : "scene ";
@@ -916,6 +925,15 @@ $("prev").addEventListener("click", () => showScene(current - 1));
 $("next").addEventListener("click", () => showScene(current + 1));
 $("mute").addEventListener("click", toggleMute);
 
+// The toy box opens and closes, and stays that way across reloads. Its keys work either way.
+function setToybox(open) {
+  $("toys").hidden = !open;
+  $("toybox-toggle").setAttribute("aria-expanded", String(open));
+  localStorage.setItem("toybox", open ? "open" : "closed");
+}
+setToybox(localStorage.getItem("toybox") !== "closed");
+$("toybox-toggle").addEventListener("click", () => setToybox($("toys").hidden));
+
 // Brightness: a CSS filter on the video, remembered across reloads. Cards and lyrics aren't affected.
 const brightness = $("brightness");
 function applyBrightness(value) {
@@ -946,9 +964,10 @@ document.addEventListener("keydown", (event) => {
       break;
     case " ": bg.paused ? bg.play() : bg.pause(); break;
     case "m": case "M": toggleMute(); break;
+    case "t": case "T": setToybox($("toys").hidden); break;
     case "f": case "F": setMode(mode === "mini" ? "full" : "mini"); break;
     default:
-      for (const id of getAlwaysSounds()) {
+      for (const id of getEverywhereSounds()) {
         if (event.key.toLowerCase() !== manifest.sounds[id].key) continue;
         if (!event.repeat) toggleSound(id);
         event.preventDefault();
