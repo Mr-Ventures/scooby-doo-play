@@ -30,15 +30,15 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
   lyrics, and loops until you stop it. The second button is the Scooby goodbye.
 - **Toy box** (<kbd>T</kbd> opens and closes it) sits in the bottom-left corner of every scene and holds
   sound effects to play at any time, starting with Bongo Run (<kbd>B</kbd>),
-  Dun dun dun (<kbd>D</kbd>), the Laugh track (<kbd>L</kbd>) and Applause (<kbd>C</kbd>). To add one, define it
+  Dun dun dun (<kbd>D</kbd>), the Laugh track (<kbd>L</kbd>), Applause (<kbd>C</kbd>) and a Frying pan smack (<kbd>P</kbd>). To add one, define it
   under `"sounds"` in `scenes.json`, give it a `"key"` if you like, and list it under `"toybox"`.
   `"carryOver": true` (the applause) keeps a sound playing when the scene changes, and fades it when stopped.
 - **Background label:** in small text under the toy box are the scenes that the background showing
   now is meant for.
 - **Loud songs:** `"fullVolume": true` (What's New Scooby-Doo and the closing songs) plays a song at the
-  player's maximum instead of the usual music volume.
-- **Loud effects:** music and scene videos play at 40% (`MUSIC` in `app.js`), so sound effects are
-  about 10 dB above them, twice as loud to the ear. Set the TV's volume by the effects.
+  player's maximum. Everything else is turned down 10 dB (`EFFECTS` in `app.js`), so set the TV's volume by these songs.
+- **Loud effects:** music and scene videos play at 40% of the effects' volume (`MUSIC` in `app.js`), so sound effects are
+  about 10 dB above them, twice as loud to the ear.
 - **BEWARE:** scene 4's first button plays the video of the text appearing. It holds on BEWARE
   (`"hold": true`) until you press the button again.
   The second button plays the pirate ghost over it (`"over"`), and brings up BEWARE too if it isn't
@@ -139,7 +139,7 @@ through the play.
   inset at `showAt` on the clock, grows to full screen between `growFrom` and `fullAt`, and holds
   `holdEnd` seconds after zero. `zeroAt` and `secondsPerNumber` describe the leader source.
 - **Streamed cues** (`"stream"` on a sound): the address the public site plays when the built file
-  isn't there, for a source that isn't on YouTube (Bongo Run, Dun dun dun, Applause).
+  isn't there, for a source that isn't on YouTube (Bongo Run, Dun dun dun, Applause, Frying pan).
   `"streamStart"` and `"streamEnd"` play only that part of it, in seconds.
 - **On-screen cues** (`"showVideo": true` on a sound): the cue is built as a video, and the site
   plays it over the scene's background while the cue runs, such as the BEWARE video in the pantry.
@@ -242,7 +242,8 @@ change `offset` (seconds; positive shows the words earlier).
 
 **Start a cue when a scene opens:** set the scene's `"autoplay"` to one of its sounds. Use a
 sound with `"variantOf"` and `"lyrics": null` to play a song without its lyrics, as the
-thank-you slide does.
+thank-you slide does. It has its own `"file"` because it plays the whole song (`"duration": null`),
+while the zombie chase plays the first 33.6 seconds.
 
 **Add a music bed to a scene:** add a sound with `"loop": true` (and a `start` and `duration`
 that cut a calm section), then set the scene's `"ambience"` to that sound's key. The bed starts

@@ -40,11 +40,12 @@ class YTMedia extends EventTarget {
   // host: element the player goes in. options: start and end in seconds (end optional), loop, and
   // levels: the volume (0 to 100) for each second of the video from 0:00, which evens out loud and
   // quiet parts and different videos. One number sets the whole video's volume.
-  constructor(host, videoId, { start = 0, end = null, loop = false, className = "", levels = null, prime = false, background = false } = {}) {
+  constructor(host, videoId, { start = 0, end = null, fade = 0, loop = false, className = "", levels = null, prime = false, background = false } = {}) {
     super();
     this.videoId = videoId;
     this.start = start;
     this.end = end;
+    this.fade = fade; // seconds of fade-out before "end"
     this.loop = loop;
     this.levels = levels == null ? null : [].concat(levels);
     this.prime = prime;
@@ -211,12 +212,15 @@ class YTMedia extends EventTarget {
       const next = this.levels[Math.min(i + 1, this.levels.length - 1)];
       level = this.levels[i] + (next - this.levels[i]) * (at - i);
     }
+    if (this.fade && this.end != null && !this._seek) {
+      level *= Math.min(1, Math.max(0, (this.end - (this._clock() ?? this.start)) / this.fade));
+    }
     return Math.round(this._volume * level);
   }
 
   // Only sets the volume: unmuting here would undo the muted start in _ensureStarted.
   _followLevels() {
-    if (this.paused || !this.levels || this.levels.length < 2 || !this.player?.setVolume) return;
+    if (this.paused || !(this.fade || this.levels?.length > 1) || !this.player?.setVolume) return;
     const volume = this._playerVolume();
     if (volume !== this._sent) this.player.setVolume(this._sent = volume);
   }

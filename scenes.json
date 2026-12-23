@@ -177,6 +177,8 @@
       "label": "What's New Scooby-Doo (sing-along)",
       "kind": "music",
       "fullVolume": true,
+      "duration": 33.6,
+      "fadeOut": 1,
       "source": {
         "url": "https://www.youtube.com/watch?v=lG3H1-tKzmM",
         "title": "Simple Plan - What's New Scooby Doo (Official Lyric Video)",
@@ -250,6 +252,17 @@
         "url": "https://www.youtube.com/watch?v=4VTBMznLrWs",
         "title": "Sitcom Laugh Track",
         "channel": "SamGordonRHK"
+      }
+    },
+    "frying-pan": {
+      "file": "sounds/frying-pan.m4a",
+      "label": "Frying pan smack",
+      "kind": "sfx",
+      "key": "p",
+      "stream": "https://www.myinstants.com/media/sounds/melee_frying_pan_01.mp3",
+      "source": {
+        "url": "https://www.myinstants.com/en/search/?name=frying+pan",
+        "title": "TF2 - Frying Pan"
       }
     },
     "applause": {
@@ -343,7 +356,10 @@
     },
     "whats-new-no-lyrics": {
       "variantOf": "whats-new-scooby-doo",
+      "file": "sounds/whats-new-full.m4a",
       "label": "What's New Scooby-Doo",
+      "duration": null,
+      "fadeOut": null,
       "lyrics": null,
       "loop": true,
       "loopToggle": true
@@ -445,7 +461,8 @@
     "bongo-run",
     "dun-dun-dun",
     "laugh-track",
-    "applause"
+    "applause",
+    "frying-pan"
   ],
   "scenes": [
     {

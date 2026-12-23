@@ -103,7 +103,7 @@ function youtubeFallback(spec, isVideo) {
   const start = source === spec.source ? spec.start || 0 : 0;
   const end = !isVideo && spec.duration ? start + spec.duration : null;
   // "levels" evens out the volume online, where the audio can't be processed (see youtube.js).
-  return { id, start, end, levels: (!spec.fullVolume && source.levels) || null, key: `${id}@${start}` };
+  return { id, start, end, fade: (end && spec.fadeOut) || 0, levels: (!spec.fullVolume && source.levels) || null, key: `${id}@${start}` };
 }
 
 // Where to load a cue's audio from: its built file, or online its "stream" address when it has one
@@ -277,7 +277,7 @@ function showScene(index) {
     message.hidden = true;
     useYouTubeBackground(fallback, info.loop !== false);
     if (info.leader && info.main && !leader) {
-      leader = new LeaderCountdown($("leader-layer"), bgYT, info.main, () => (video.muted ? 0 : Math.min(1, bg.volume / MUSIC)));
+      leader = new LeaderCountdown($("leader-layer"), bgYT, info.main, () => (video.muted ? 0 : Math.min(1, bg.volume / MUSIC) * EFFECTS));
     }
     bg.play().catch(() => {});
     updateVolumes();
@@ -500,9 +500,10 @@ const pressed = new Set(); // cues whose button has been pressed
 const audios = new Map(); // sound id -> HTMLAudioElement
 // Music, and the sound of the scene videos, play at this volume so that sound effects, which play at
 // full volume, are about 10 dB above them: twice as loud to the ear.
-const MUSIC = 0.4;
+const EFFECTS = 0.32; // 10 dB down, so that "fullVolume" songs are twice as loud against the rest
+const MUSIC = 0.4 * EFFECTS;
 // A song's normal volume. "fullVolume" songs (What's New Scooby-Doo and the closing songs) play as
-// loud as they can: about 13 dB above the other music, 2.5 times as loud to the ear.
+// loud as they can. They can go no higher, so everything else is turned down by EFFECTS instead.
 const getSongVolume = (id) => (manifest.sounds[id].fullVolume ? 1 : MUSIC);
 const DUCK = 0.25; // video and bed volume, relative to normal, while a sound effect plays
 let ambienceId = null; // the current scene's looping music bed, if any
@@ -517,7 +518,7 @@ function getAudio(id) {
     if (fallback) {
       // Cue players sit in a small box in the corner while they play; a "showVideo" cue fills the screen.
       audio = new YTMedia($("yt-cues"), fallback.id, {
-        start: fallback.start, end: fallback.end, levels: fallback.levels, prime: true, className: spec.showVideo ? "yt-cue-video" : "yt-cue",
+        start: fallback.start, end: fallback.end, fade: fallback.fade, levels: fallback.levels, prime: true, className: spec.showVideo ? "yt-cue-video" : "yt-cue",
       });
       audio.addEventListener("soundblocked", () => showToast("Click anywhere to turn the sound on."));
     } else if (isSoundCloud(spec)) {
@@ -599,7 +600,7 @@ function toggleSound(id) {
   rewind(audio);
   clearInterval(ramps.get(audio)?.timer);
   ramps.delete(audio);
-  audio.volume = manifest.sounds[id].kind === "music" ? getSongVolume(id) : 1;
+  audio.volume = manifest.sounds[id].kind === "music" ? getSongVolume(id) : EFFECTS;
   // An "over" cue (the pirate ghost) is see-through and plays over another cue's video, so make
   // sure that one is on screen.
   const under = manifest.sounds[id].over;
@@ -639,7 +640,7 @@ function finishSound(id) {
   audio.addEventListener("playing", cut);
   setTimeout(cut, 600); // in case the scratch can't start
   audio.currentTime = 0;
-  audio.volume = 1;
+  audio.volume = EFFECTS;
   audio.play().then(watchProgress).catch(cut);
 }
 

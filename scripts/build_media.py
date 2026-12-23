@@ -372,7 +372,10 @@ def main():
         if args.ids and key not in args.ids:
             continue
         if spec.get("variantOf"):
-            continue  # plays another sound's file; nothing to build
+            if "file" not in spec:
+                continue  # plays another sound's file; nothing to build
+            merged = {**sounds[spec["variantOf"]], **spec}
+            spec = {k: v for k, v in merged.items() if v is not None}
         out = ROOT / spec["file"]
         if "source" not in spec:
             state = "exists" if out.exists() else "MISSING; add the file by hand"
