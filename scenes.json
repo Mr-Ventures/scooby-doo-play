@@ -49,6 +49,7 @@
     "wb-herald": {
       "file": "videos/wb-herald.mp4",
       "loop": false,
+      "boost": 16,
       "description": "Warner Bros. intro, linked in the play notes.",
       "source": {
         "url": "https://www.youtube.com/watch?v=Xe9oVbbgp44"
