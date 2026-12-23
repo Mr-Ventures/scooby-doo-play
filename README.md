@@ -48,6 +48,7 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
   play the MxPx and First To Eleven covers. A closing song loops while the **↻ Loop** switch next to it
   is on, as it is at first (`"loopToggle": true`), and starting one
   stops the other.
+- **Video cues** (BEWARE, the pirate ghost) are downloaded whole when the site opens.
 - **Fast scene changes:** online, the site loads every scene ahead of time, nearest first (on a
   phone, only the scenes on either side), and keeps the old picture up until the new one moves.
 - **Brightness:** the ☀ slider in the player's corner brightens or darkens the video; the

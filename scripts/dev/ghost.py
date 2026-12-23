@@ -52,8 +52,10 @@ def frame(rgb, i):
 
 if __name__ == "__main__":
     k, n = int(sys.argv[1]), int(sys.argv[2]); s, e = N * k // n, N * (k + 1) // n
-    src = subprocess.Popen(["ffmpeg", "-v", "error", "-i", "pirate.mp4", "-vf", f"trim=start_frame={s}:end_frame={e},scale={W}:{H}:flags=lanczos", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+    # setpts and passthrough: without them ffmpeg fills the time before the part with copies of its first frame.
+    src = subprocess.Popen(["ffmpeg", "-v", "error", "-i", "pirate.mp4", "-vf", f"trim=start_frame={s}:end_frame={e},setpts=PTS-STARTPTS,scale={W}:{H}:flags=lanczos", "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     dst = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "ffv1", f"part{k}.mkv"], stdin=subprocess.PIPE)
     for i in range(s, e):
         dst.stdin.write(frame(np.frombuffer(src.stdout.read(W * H * 3), np.uint8).reshape(H, W, 3), i).tobytes())
+    assert not src.stdout.read(1), "ffmpeg sent more frames than this part has"
     dst.stdin.close(); dst.wait()

@@ -376,9 +376,29 @@ const NEARBY_ONLY = matchMedia("(pointer: coarse)").matches;
 const preloaded = new Set(); // scene ids already handled
 let preloadRunning = false;
 
+// Cue videos in media/ (BEWARE, the pirate ghost) are downloaded whole, so they never wait for the
+// network while they play. Each player is then made at once, with its video ready.
+const downloaded = new Map(); // file -> blob address
+let downloadsStarted = false;
+function downloadVideoCues() {
+  if (downloadsStarted) return;
+  downloadsStarted = true;
+  for (const [id, { file, showVideo }] of Object.entries(manifest.sounds)) {
+    if (!showVideo || !file.startsWith("media/")) continue;
+    fetch(file, { cache: "no-cache" })
+      .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(response.status))))
+      .then((blob) => {
+        downloaded.set(file, URL.createObjectURL(blob));
+        getAudio(id);
+      })
+      .catch(() => {}); // the button then loads it from the site as usual
+  }
+}
+
 async function preloadScenes() {
   if (preloadRunning || FROM_DISK) return;
   preloadRunning = true;
+  downloadVideoCues();
   const until = async (test, seconds) => {
     for (let i = 0; i < seconds * 10 && !test(); i++) await new Promise((r) => setTimeout(r, 100));
   };
@@ -402,7 +422,6 @@ async function preloadScenes() {
       for (const id of [...getToySounds(), scene.ambience, ...getSoundsFor(scene)]) {
         if (!id) continue;
         if (youtubeFallback(manifest.sounds[id], false)) media.push(getAudio(id));
-        else if (manifest.sounds[id].showVideo) getAudio(id); // starts loading; no need to wait
       }
       await until(() => media.every((m) => m.failed || m.loaded || !m.paused), 12);
     }
@@ -501,7 +520,7 @@ function getAudio(id) {
       audio = el("video", spec.over ? "cue-video overlay" : "cue-video");
       audio.playsInline = true;
       audio.hidden = true;
-      audio.src = spec.file;
+      audio.src = downloaded.get(spec.file) || spec.file;
       audio.addEventListener("play", () => { audio.hidden = false; });
       // A "hold" cue (the BEWARE video) stays on its last frame until its button is pressed again.
       const hideUnlessHeld = () => { audio.hidden = !(spec.hold && audio.ended); };

@@ -73,6 +73,7 @@ frozen. Use the tools in `scripts/dev/`, which turn throttling off:
 - **`lrclib_search.py "<artist> <title>"`:** lists LRCLIB records (id, duration, line count)
   without printing lyrics; pick the one whose duration matches the source video.
 - **`ghost.py`:** makes `media/pirate-ghost.webm` from the family's green-screen clip.
+  Run `check_ghost.py` on the result: stills can't show held frames.
 - **`sample_frames.sh <outdir> <youtube-id>...`:** frame strips to vet a background video.
 
 After changing `app.js`, run `node --check app.js`, then probe the scenes you touched. Also walk
