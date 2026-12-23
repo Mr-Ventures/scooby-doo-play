@@ -48,15 +48,9 @@ function getSoundsFor(scene) {
 }
 
 // The toy box, in the bottom-left corner of every scene: the cues listed under "toybox" in
-// scenes.json, then those under "always", which stay on screen while the box is closed.
+// scenes.json.
 function getToySounds() {
   return (manifest.toybox || []).filter((id) => manifest.sounds[id]);
-}
-function getAlwaysSounds() {
-  return (manifest.always || []).filter((id) => manifest.sounds[id]);
-}
-function getEverywhereSounds() {
-  return [...getToySounds(), ...getAlwaysSounds()];
 }
 
 // Opened straight from disk (file://), the browser blocks fetch, so the page reads the manifest
@@ -261,7 +255,7 @@ function showScene(index) {
   renderCard(scene);
   renderSoundBar(scene);
   // Load the scene's cues now, so each one starts quickly when pressed.
-  for (const id of [...getSoundsFor(scene), ...getEverywhereSounds()]) {
+  for (const id of [...getSoundsFor(scene), ...getToySounds()]) {
     if (audioUrl(manifest.sounds[id]) || isSoundCloud(manifest.sounds[id]) || youtubeFallback(manifest.sounds[id], false)) getAudio(id);
   }
   setAmbience(scene);
@@ -282,7 +276,7 @@ function showScene(index) {
     message.hidden = true;
     useYouTubeBackground(fallback, info.loop !== false);
     if (info.leader && info.main && !leader) {
-      leader = new LeaderCountdown($("leader-layer"), bgYT, info.main, () => (video.muted ? 0 : bg.volume));
+      leader = new LeaderCountdown($("leader-layer"), bgYT, info.main, () => (video.muted ? 0 : Math.min(1, bg.volume / MUSIC)));
     }
     bg.play().catch(() => {});
     updateVolumes();
@@ -348,6 +342,7 @@ function useYouTubeBackground(fallback, loop) {
     video.removeAttribute("src");
     video.load();
     bgYT = next;
+    bgYT.volume = 0; // updateVolumes fades it in
     clearTimeout(revealTimer);
     revealTimer = setTimeout(revealBackground, 2500); // slow connection: show it loading
     if (next.failed) { revealBackground(); showBackgroundError(); }
@@ -404,7 +399,7 @@ async function preloadScenes() {
       const fallback = info && youtubeFallback(info, true);
       const media = [];
       if (fallback) media.push(getBackground(fallback, info.loop !== false));
-      for (const id of [...getEverywhereSounds(), scene.ambience, ...getSoundsFor(scene)]) {
+      for (const id of [...getToySounds(), scene.ambience, ...getSoundsFor(scene)]) {
         if (id && youtubeFallback(manifest.sounds[id], false)) media.push(getAudio(id));
       }
       await until(() => media.every((m) => m.failed || m.loaded || !m.paused), 12);
@@ -479,6 +474,9 @@ function renderCard(scene) {
 
 const pressed = new Set(); // cues whose button has been pressed
 const audios = new Map(); // sound id -> HTMLAudioElement
+// Music, and the sound of the scene videos, play at this volume so that sound effects, which play at
+// full volume, are about 10 dB above them: twice as loud to the ear.
+const MUSIC = 0.4;
 const DUCK = 0.25; // video and bed volume, relative to normal, while a sound effect plays
 let ambienceId = null; // the current scene's looping music bed, if any
 
@@ -562,7 +560,7 @@ function toggleSound(id) {
   audio.currentTime = 0;
   clearInterval(ramps.get(audio)?.timer);
   ramps.delete(audio);
-  audio.volume = 1;
+  audio.volume = manifest.sounds[id].kind === "music" ? MUSIC : 1;
   audio.play().then(() => {
     refreshSoundButtons();
     updateVolumes();
@@ -647,7 +645,7 @@ function setAmbience(scene) {
   ambienceId = next;
   if (next) {
     const audio = getAudio(next);
-    audio.volume = 1;
+    audio.volume = MUSIC;
     audio.play().catch(() => {});
   }
   updateVolumes();
@@ -665,10 +663,10 @@ function updateVolumes() {
   const solo = effects.some((id) => manifest.sounds[id].solo);
   const level = songs.length || solo ? 0 : effects.length ? DUCK : 1;
   const base = ambienceId ? scene.ambienceVideoVolume ?? 0.3 : 1;
-  rampVolume(bg, base * level);
+  rampVolume(bg, base * level * MUSIC);
   const bed = ambienceId && audios.get(ambienceId);
-  if (bed) rampVolume(bed, level);
-  for (const id of songs) rampVolume(audios.get(id), effects.length ? DUCK : 1);
+  if (bed) rampVolume(bed, level * MUSIC);
+  for (const id of songs) rampVolume(audios.get(id), (effects.length ? DUCK : 1) * MUSIC);
 }
 
 // Move a volume to its target over RAMP_MS. Timed by the clock, not by frames, so it finishes on
@@ -750,10 +748,9 @@ function renderSoundBar(scene) {
     bar.append(pair);
   });
   // Bottom left: the cues every scene has, and which scenes the background showing now is for.
-  for (const [box, ids] of [[$("toys"), getToySounds()], [$("always-bar"), getAlwaysSounds()]]) {
-    box.innerHTML = "";
-    ids.forEach((id) => box.append(makeSoundButton(id, "ctl sound", manifest.sounds[id].key?.toUpperCase())));
-  }
+  const toys = $("toys");
+  toys.innerHTML = "";
+  getToySounds().forEach((id) => toys.append(makeSoundButton(id, "ctl sound", manifest.sounds[id].key?.toUpperCase())));
   $("toybox-toggle").hidden = !getToySounds().length;
   const users = manifest.scenes.filter((other) => other.video === scene.video);
   const names = users.map((other) => (other.badge ? other.title : other.id)).join(", ");
@@ -973,7 +970,7 @@ document.addEventListener("keydown", (event) => {
     case "t": case "T": setToybox($("toys").hidden); break;
     case "f": case "F": setMode(mode === "mini" ? "full" : "mini"); break;
     default:
-      for (const id of getEverywhereSounds()) {
+      for (const id of getToySounds()) {
         if (event.key.toLowerCase() !== manifest.sounds[id].key) continue;
         if (!event.repeat) toggleSound(id);
         event.preventDefault();

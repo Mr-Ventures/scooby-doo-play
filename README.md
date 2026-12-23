@@ -29,11 +29,13 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
 - **Thank-you slide:** "What's New Scooby-Doo" starts as soon as the slide opens, with no
   lyrics, and loops until you stop it. The second button is the Scooby goodbye.
 - **Toy box** (<kbd>T</kbd> opens and closes it) sits in the bottom-left corner of every scene and holds
-  sound effects to play at any time, starting with Dun dun dun (<kbd>D</kbd>). To add one, define it
+  sound effects to play at any time, starting with Bongo Run (<kbd>B</kbd>) and
+  Dun dun dun (<kbd>D</kbd>). To add one, define it
   under `"sounds"` in `scenes.json`, give it a `"key"` if you like, and list it under `"toybox"`.
-- **Bongo Run** sits just below, in the bottom-left corner of every scene (or press <kbd>B</kbd>). Under it,
-  in small text, are the scenes that the background showing now is meant for. `"always"` in
-  `scenes.json` lists the cues that every scene has.
+- **Background label:** in small text under the toy box are the scenes that the background showing
+  now is meant for.
+- **Loud effects:** music and scene videos play at 40% (`MUSIC` in `app.js`), so sound effects are
+  about 10 dB above them, twice as loud to the ear. Set the TV's volume by the effects.
 - **BEWARE:** scene 4's first button plays the video of the text appearing. It holds on BEWARE
   (`"hold": true`) until you press the button again.
 - **Even volume:** the build script levels each song from start to end. Online, where the audio

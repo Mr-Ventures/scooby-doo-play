@@ -163,7 +163,7 @@ kbd {
 }
 .player-bottom { left: 50%; bottom: 1.2rem; transform: translateX(-50%); flex-direction: column; }
 .player-corner { top: 1rem; right: 1rem; }
-/* Bottom-left corner: the toy box, Bongo Run, and quietly which scenes the current background is meant for. */
+/* Bottom-left corner: the toy box, and quietly which scenes the current background is meant for. */
 .player-left { left: 1rem; bottom: 1rem; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
 .bg-scenes {
   color: #fff;
@@ -443,8 +443,8 @@ kbd {
 @container (max-width: 800px) {
   .player .player-bottom { bottom: 5rem; width: calc(100% - 1rem); }
   .player.mini .player-bottom { bottom: 3.6rem; }
-  /* One row under the other controls: toy box, Bongo Run, then the toys (swipe for more). */
-  .player:not(.mini) .player-left { right: 1rem; display: grid; grid-template-columns: auto auto minmax(0, 1fr); }
+  /* One row under the other controls: toy box, then the toys (swipe for more). */
+  .player:not(.mini) .player-left { right: 1rem; display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .player-left #toys { order: 1; flex-direction: row; justify-content: flex-start; overflow-x: auto; }
   .player-left .bg-scenes { order: 2; grid-column: 1 / -1; }
 }

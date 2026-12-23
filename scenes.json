@@ -229,10 +229,10 @@
       "label": "Dun dun dun",
       "kind": "sfx",
       "key": "d",
-      "duration": 4,
+      "duration": 4.5,
       "source": {
-        "url": "https://www.youtube.com/watch?v=Bnmp_oAHRC0",
-        "title": "Dun Dun Dun - Sound Effect (HD)"
+        "url": "https://www.youtube.com/watch?v=yDCMyCQlfbE",
+        "title": "Dramatic Dun Dun Dun Sound Effect (No Copyright)"
       },
       "solo": true
     },
@@ -397,10 +397,8 @@
       ]
     }
   },
-  "always": [
-    "bongo-run"
-  ],
   "toybox": [
+    "bongo-run",
     "dun-dun-dun"
   ],
   "scenes": [
@@ -449,7 +447,7 @@
       "video": "bayou-dusk",
       "cues": [
         "Dramatic reveal (dun, dun, DUN) for the gardener.",
-        "Bongo Run, bottom left, for running off."
+        "Bongo Run (toy box) for running off."
       ],
       "sounds": [
         "dramatic-reveal"
@@ -515,7 +513,7 @@
       ],
       "cues": [
         "Phantom of the Opera stinger as Jacques turns.",
-        "Bongo Run (bottom left) as Moonscar chases them off."
+        "Bongo Run (toy box) as Moonscar chases them off."
       ]
     },
     {
@@ -527,7 +525,7 @@
         "fog-horn"
       ],
       "cues": [
-        "Bongo Run (bottom left) as Shaggy and Scooby barrel in; Fog Horn as Moonscar appears.",
+        "Bongo Run (toy box) as Shaggy and Scooby barrel in; Fog Horn as Moonscar appears.",
         "Video of Moonscar, Simone and Lena fading away."
       ]
     },
