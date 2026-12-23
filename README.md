@@ -38,6 +38,8 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
   about 10 dB above them, twice as loud to the ear. Set the TV's volume by the effects.
 - **BEWARE:** scene 4's first button plays the video of the text appearing. It holds on BEWARE
   (`"hold": true`) until you press the button again.
+  The second button plays the pirate ghost over it (`"over"`), and brings up BEWARE too if it isn't
+  showing. The ghost is a transparent WebM made by `scripts/dev/ghost.py` from the green-screen clip.
 - **Even volume:** the build script levels each song from start to end. Online, where the audio
   can't be processed, `"levels"` on a `source` gives the player's volume (0 to 100) for each
   second of the YouTube video. A `"solo": true` effect (the Phantom stinger) silences everything else.

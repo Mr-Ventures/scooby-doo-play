@@ -340,6 +340,15 @@
       "hold": true,
       "description": "The family's own video. It holds on BEWARE until the button is pressed again."
     },
+    "pirate-ghost": {
+      "file": "media/pirate-ghost.webm",
+      "label": "Pirate ghost",
+      "kind": "sfx",
+      "solo": true,
+      "showVideo": true,
+      "over": "beware-video",
+      "description": "The family's green-screen pirate as a see-through ghost, 15 seconds. It plays over BEWARE, which it starts if it isn't showing."
+    },
     "scooby-goodbye": {
       "file": "media/scooby-goodbye.m4a",
       "label": "Scooby goodbye",
@@ -472,11 +481,12 @@
       "video": "hearth-kitchen",
       "sounds": [
         "beware-video",
+        "pirate-ghost",
         "ominous-knock"
       ],
       "cues": [
         "Video of “BEWARE” appearing (no ghost). It stays on screen until its button is pressed again.",
-        "Video with recording overlay of “BEWARE” appearing (with V as a pirate ghost).",
+        "Pirate ghost (V) over “BEWARE”. Press it while the word is up, or on its own to bring up both.",
         "Heavy ominous knock from offstage as Beau enters."
       ]
     },

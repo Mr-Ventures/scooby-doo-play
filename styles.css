@@ -406,6 +406,13 @@ kbd {
   background: #000;
 }
 
+/* A see-through cue over another cue's video. Safari ignores a WebM's transparency and shows black
+   there, which "screen" blending makes clear. */
+.cue-video.overlay { z-index: 3; background: none; pointer-events: none; }
+@supports (-webkit-hyphens: none) and (font: -apple-system-body) {
+  .cue-video.overlay { mix-blend-mode: screen; }
+}
+
 /* YouTube fallback (youtube.js): used when a built video or sound isn't on the server, as on
    the public copy of the site. Clicks pass through to the player's own controls. */
 .yt-bg, .yt-cues { position: absolute; inset: 0; pointer-events: none; }

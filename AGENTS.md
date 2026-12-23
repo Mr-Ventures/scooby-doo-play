@@ -42,7 +42,7 @@ step and no dependencies.
 | `scripts/serve.py` | Local HTTP server with Range support; also saves `lyrics/*.lrc` from the lyrics timer. |
 | `scripts/package.py` | Writes `data.js` and zips the folder. |
 | `scripts/dev/` | Test tools, listed below. |
-| `media/` | Sounds made for this play (ominous knock, countdown finale, dramatic reveal) and the family's own files (BEWARE video, Scooby goodbye). In git and published. |
+| `media/` | Sounds made for this play (ominous knock, countdown finale, dramatic reveal) and the family's own files (BEWARE video, pirate ghost, Scooby goodbye). In git and published. |
 | `videos/`, `sounds/`, `lyrics/` | Built media and lyrics. Gitignored, rebuilt from the manifest. |
 
 ## Running
@@ -72,6 +72,7 @@ frozen. Use the tools in `scripts/dev/`, which turn throttling off:
   spoken words at known times over a music bed. Rerun them after changing the alignment code.
 - **`lrclib_search.py "<artist> <title>"`:** lists LRCLIB records (id, duration, line count)
   without printing lyrics; pick the one whose duration matches the source video.
+- **`ghost.py`:** makes `media/pirate-ghost.webm` from the family's green-screen clip.
 - **`sample_frames.sh <outdir> <youtube-id>...`:** frame strips to vet a background video.
 
 After changing `app.js`, run `node --check app.js`, then probe the scenes you touched. Also walk

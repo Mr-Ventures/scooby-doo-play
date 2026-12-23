@@ -400,7 +400,9 @@ async function preloadScenes() {
       const media = [];
       if (fallback) media.push(getBackground(fallback, info.loop !== false));
       for (const id of [...getToySounds(), scene.ambience, ...getSoundsFor(scene)]) {
-        if (id && youtubeFallback(manifest.sounds[id], false)) media.push(getAudio(id));
+        if (!id) continue;
+        if (youtubeFallback(manifest.sounds[id], false)) media.push(getAudio(id));
+        else if (manifest.sounds[id].showVideo) getAudio(id); // starts loading; no need to wait
       }
       await until(() => media.every((m) => m.failed || m.loaded || !m.paused), 12);
     }
@@ -496,7 +498,7 @@ function getAudio(id) {
     } else if (isSoundCloud(spec)) {
       audio = new SCMedia($("yt-cues"), spec.source.url);
     } else if (spec.showVideo) {
-      audio = el("video", "cue-video");
+      audio = el("video", spec.over ? "cue-video overlay" : "cue-video");
       audio.playsInline = true;
       audio.hidden = true;
       audio.src = spec.file;
@@ -561,6 +563,10 @@ function toggleSound(id) {
   clearInterval(ramps.get(audio)?.timer);
   ramps.delete(audio);
   audio.volume = manifest.sounds[id].kind === "music" ? MUSIC : 1;
+  // An "over" cue (the pirate ghost) is see-through and plays over another cue's video, so make
+  // sure that one is on screen.
+  const under = manifest.sounds[id].over;
+  if (under && !isPlaying(under) && !isHeld(under)) toggleSound(under);
   audio.play().then(() => {
     refreshSoundButtons();
     updateVolumes();
