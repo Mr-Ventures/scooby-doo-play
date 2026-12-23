@@ -835,7 +835,7 @@ document.addEventListener("keydown", (event) => {
 
 // ---- Start -------------------------------------------------------------------------------------
 
-(FROM_DISK ? loadBundle().then((bundle) => bundle.manifest) : fetch("scenes.json").then((r) => r.json()))
+(FROM_DISK ? loadBundle().then((bundle) => bundle.manifest) : fetch("scenes.json", { cache: "no-cache" }).then((r) => r.json()))
   .then((data) => {
     manifest = { sounds: {}, cards: {}, ...data };
     // A "variantOf" sound plays another sound's file with its own settings (Thriller without

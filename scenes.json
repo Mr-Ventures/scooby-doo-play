@@ -163,8 +163,8 @@
       "file": "sounds/ominous-knock.m4a",
       "label": "Ominous knock",
       "kind": "sfx",
-      "start": 0,
-      "duration": 1.6,
+      "start": 0.25,
+      "duration": 1.4,
       "normalize": "peak",
       "filter": "bass=g=5:f=110",
       "source": {
@@ -207,6 +207,7 @@
       "file": "sounds/running-footsteps.m4a",
       "label": "Running footsteps",
       "kind": "sfx",
+      "start": 0.25,
       "duration": 4,
       "trimSilence": true,
       "source": {
