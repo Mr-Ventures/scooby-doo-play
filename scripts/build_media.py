@@ -46,6 +46,7 @@ NORMALIZE = (
 AUDIO = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
 ENCODE = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", *AUDIO, "-movflags", "+faststart"]
 LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11"
+EVEN = "dynaudnorm=f=500:g=15:p=0.7:m=6"
 
 
 def run(cmd):
@@ -311,6 +312,8 @@ def build_sound(sid, spec, keep_cache):
         peak = float(probe.rsplit("max_volume:", 1)[1].split("dB")[0])
         filters.append(f"volume={-1 - peak:.1f}dB")
     else:
+        if spec.get("kind") in ("music", "ambience"):
+            filters.append(EVEN)  # songs and beds also keep a steady volume from start to end
         filters.append(LOUDNORM)
 
     out.parent.mkdir(parents=True, exist_ok=True)

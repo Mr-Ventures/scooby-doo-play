@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Scooby-Doo: Moonscar Island · Scenes</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
   <script>
     // Apply the saved theme before first paint so the page doesn't flash.
     const savedTheme = localStorage.getItem("theme");
@@ -25,7 +25,7 @@
 
   <main>
     <p class="hint">Click a scene to play its background full screen.
-      In the player: <kbd>←</kbd> <kbd>→</kbd> change scene, <kbd>1</kbd>–<kbd>9</kbd> play the scene's sounds,
+      In the player: <kbd>←</kbd> <kbd>→</kbd> change scene, <kbd>1</kbd>–<kbd>9</kbd> play the scene's sounds, <kbd>B</kbd> Bongo Run,
       <kbd>Space</kbd> pause, <kbd>M</kbd> mute, <kbd>F</kbd> full screen or mini player,
       <kbd>Esc</kbd> shrink to the mini player, then close.</p>
     <ol id="scene-list" class="scene-list"></ol>
@@ -43,6 +43,10 @@
     </div>
     <div id="player-message" class="player-message" hidden></div>
 
+    <div class="player-left">
+      <div id="always-bar" class="sound-bar"></div>
+      <div id="bg-scenes" class="bg-scenes"></div>
+    </div>
     <div class="player-bottom">
       <div id="sound-bar" class="sound-bar"></div>
       <div class="player-bar">
@@ -62,7 +66,7 @@
     </div>
   </div>
 
-  <script src="youtube.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="youtube.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

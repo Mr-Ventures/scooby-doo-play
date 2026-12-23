@@ -12,12 +12,14 @@ step and no dependencies.
 
 ## Ground rules
 
-- **The site and its media stay on this machine.** Never upload, host or publish the media, lyrics or the
-  site. The videos and songs come from YouTube for a private home performance only.
+- **Downloaded media and lyrics stay on this machine.** Never upload, host or publish `videos/`,
+  `sounds/` or `lyrics/`: they come from YouTube for a private home performance only. The code is
+  published (GitHub Pages), where `youtube.js` plays those sources in YouTube's own player.
+- **`media/` is published.** It holds only sounds made for this play and files the family
+  supplied. Never put a downloaded clip there.
 - **Lyrics are copyrighted:** never print, quote or paste lyric text into chat, commits, docs or
   code. Work with lyrics only through files and scripts, and report counts and timings,
   not words. `lyrics/` and `data.js` (which embeds the lyrics) are gitignored; keep them that way.
-- **The repo has no remote and a pre-push hook that blocks pushes.** Don't add a remote or push.
 - **`scenes.json` is the source of truth:** the site, the build script and the package script
   all read it. Change behavior through the manifest where the code already supports it; check
   the README's "Add or change scenes, videos and sounds" section before adding code.
@@ -39,6 +41,7 @@ step and no dependencies.
 | `scripts/serve.py` | Local HTTP server with Range support; also saves `lyrics/*.lrc` from the lyrics timer. |
 | `scripts/package.py` | Writes `data.js` and zips the folder. |
 | `scripts/dev/` | Test tools, listed below. |
+| `media/` | Sounds made for this play (Bongo Run, dramatic reveal, congratulations march) and the family's own files (BEWARE video, Scooby goodbye). In git and published. |
 | `videos/`, `sounds/`, `lyrics/` | Built media and lyrics. Gitignored, rebuilt from the manifest. |
 
 ## Running

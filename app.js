@@ -46,6 +46,11 @@ function getSoundsFor(scene) {
   return (scene.sounds || []).filter((id) => manifest.sounds[id]);
 }
 
+// Cues listed under "always" in scenes.json have a button in the bottom-left corner of every scene.
+function getAlwaysSounds() {
+  return (manifest.always || []).filter((id) => manifest.sounds[id]);
+}
+
 // Opened straight from disk (file://), the browser blocks fetch, so the page reads the manifest
 // and lyrics from data.js instead; scripts/package.py writes it. Over HTTP, data.js isn't used.
 const FROM_DISK = location.protocol === "file:";
@@ -95,7 +100,8 @@ function youtubeFallback(spec, isVideo) {
   if (!id) return null;
   const start = source === spec.source ? spec.start || 0 : 0;
   const end = !isVideo && spec.duration ? start + spec.duration : null;
-  return { id, start, end, key: `${id}@${start}` };
+  // "levels" evens out the volume online, where the audio can't be processed (see youtube.js).
+  return { id, start, end, levels: source.levels || null, key: `${id}@${start}` };
 }
 
 // ---- Scene list --------------------------------------------------------------------------------
@@ -236,8 +242,10 @@ function showScene(index) {
 
   renderCard(scene);
   renderSoundBar(scene);
-  // Online, load the scene's YouTube cue players now, so a cue starts quickly when pressed.
-  for (const id of getSoundsFor(scene)) if (youtubeFallback(manifest.sounds[id], false)) getAudio(id);
+  // Load the scene's cues now, so each one starts quickly when pressed.
+  for (const id of [...getSoundsFor(scene), ...getAlwaysSounds()]) {
+    if (!missingFiles.has(manifest.sounds[id].file) || youtubeFallback(manifest.sounds[id], false)) getAudio(id);
+  }
   setAmbience(scene);
   // A scene can start one of its cues on arrival (the thank-you slide's sing-along song); the
   // scene's own sound comes back up when the cue ends.
@@ -287,7 +295,7 @@ function useYouTubeBackground(fallback, loop) {
     video.pause();
     video.removeAttribute("src");
     video.load();
-    bgYT = new YTMedia($("yt-bg"), fallback.id, { start: fallback.start, loop });
+    bgYT = new YTMedia($("yt-bg"), fallback.id, { start: fallback.start, loop, levels: fallback.levels });
     bgYT.key = fallback.key;
     bgYT.addEventListener("soundblocked", () => showToast("Click anywhere to turn the sound on."));
     bgYT.addEventListener("error", () => {
@@ -368,7 +376,7 @@ function getAudio(id) {
     if (fallback) {
       // Cue players sit in a small box in the corner while they play; a "showVideo" cue fills the screen.
       audio = new YTMedia($("yt-cues"), fallback.id, {
-        start: fallback.start, end: fallback.end, className: spec.showVideo ? "yt-cue-video" : "yt-cue",
+        start: fallback.start, end: fallback.end, levels: fallback.levels, className: spec.showVideo ? "yt-cue-video" : "yt-cue",
       });
       audio.addEventListener("soundblocked", () => showToast("Click anywhere to turn the sound on."));
     } else if (spec.showVideo) {
@@ -377,8 +385,10 @@ function getAudio(id) {
       audio.hidden = true;
       audio.src = spec.file;
       audio.addEventListener("play", () => { audio.hidden = false; });
-      audio.addEventListener("pause", () => { audio.hidden = true; });
-      audio.addEventListener("ended", () => { audio.hidden = true; });
+      // A "hold" cue (the BEWARE video) stays on its last frame until its button is pressed again.
+      const hideUnlessHeld = () => { audio.hidden = !(spec.hold && audio.ended); };
+      audio.addEventListener("pause", hideUnlessHeld);
+      audio.addEventListener("ended", hideUnlessHeld);
       $("video").after(audio);
     } else {
       audio = new Audio(spec.file);
@@ -407,17 +417,24 @@ function isPlaying(id) {
   return Boolean(audio && !audio.paused);
 }
 
+// A "hold" cue that has finished and is still showing its last frame.
+function isHeld(id) {
+  const audio = audios.get(id);
+  return Boolean(audio && manifest.sounds[id].hold && audio.ended && !audio.hidden);
+}
+
 function isCue(id) {
   return id !== ambienceId;
 }
 
 function toggleSound(id) {
-  if (isPlaying(id)) {
+  if (isPlaying(id) || isHeld(id)) {
     finishSound(id);
     return;
   }
   const audio = getAudio(id);
   audio.currentTime = 0;
+  audio.volume = 1;
   audio.play().then(() => {
     refreshSoundButtons();
     updateVolumes();
@@ -465,6 +482,7 @@ function stopSound(id) {
   if (!audio) return;
   audio.pause();
   audio.currentTime = 0;
+  if (audio.tagName === "VIDEO") audio.hidden = true;
   onSoundStopped(id);
 }
 
@@ -494,24 +512,35 @@ function setAmbience(scene) {
 }
 
 // Set the video's and the bed's volume: a scene with a bed plays the video quieter. While a
-// song plays (a "music" cue such as Thriller), the video and the bed are silent; while a sound
-// effect plays, they drop to DUCK. Both come back when the cue ends.
+// song plays (a "music" cue such as Thriller) or a "solo" effect (the Phantom stinger), the video
+// and the bed are silent; while any other sound effect plays, they drop to DUCK, and so does a
+// song. Everything comes back when the cue ends.
 function updateVolumes() {
   const scene = manifest.scenes[current] || {};
   const playing = [...audios.keys()].filter((id) => isCue(id) && isPlaying(id));
-  const level = playing.some((id) => manifest.sounds[id].kind === "music") ? 0 : playing.length ? DUCK : 1;
+  const songs = playing.filter((id) => manifest.sounds[id].kind === "music");
+  const effects = playing.filter((id) => manifest.sounds[id].kind !== "music");
+  const solo = effects.some((id) => manifest.sounds[id].solo);
+  const level = songs.length || solo ? 0 : effects.length ? DUCK : 1;
   const base = ambienceId ? scene.ambienceVideoVolume ?? 0.3 : 1;
   rampVolume(bg, base * level);
   const bed = ambienceId && audios.get(ambienceId);
   if (bed) rampVolume(bed, level);
+  for (const id of songs) rampVolume(audios.get(id), effects.length ? DUCK : 1);
 }
 
+const ramps = new WeakMap(); // media -> its latest target, so a newer ramp replaces an older one
 function rampVolume(media, target) {
+  const ramp = { target };
+  ramps.set(media, ramp);
   const step = () => {
-    const diff = target - media.volume;
+    if (ramps.get(media) !== ramp) return;
+    const before = media.volume;
+    const diff = target - before;
     if (Math.abs(diff) < 0.04) { media.volume = target; return; }
-    media.volume = Math.min(1, Math.max(0, media.volume + Math.sign(diff) * 0.04));
-    requestAnimationFrame(step);
+    media.volume = Math.min(1, Math.max(0, before + Math.sign(diff) * 0.04));
+    // iPhones don't let a page change an element's volume; stop instead of trying forever.
+    if (media.volume !== before) requestAnimationFrame(step);
   };
   step();
 }
@@ -550,12 +579,20 @@ function renderSoundBar(scene) {
   const bar = $("sound-bar");
   bar.innerHTML = "";
   getSoundsFor(scene).forEach((id, i) => bar.append(makeSoundButton(id, "ctl sound", i < 9 ? i + 1 : null)));
+  // Bottom left: the cues every scene has, and which scenes the background showing now is for.
+  const always = $("always-bar");
+  always.innerHTML = "";
+  getAlwaysSounds().forEach((id) => always.append(makeSoundButton(id, "ctl sound", manifest.sounds[id].key?.toUpperCase())));
+  const users = manifest.scenes.filter((other) => other.video === scene.video);
+  const names = users.map((other) => (other.badge ? other.title : other.id)).join(", ");
+  const word = users.every((other) => other.badge) ? "" : users.length > 1 ? "scenes " : "scene ";
+  $("bg-scenes").textContent = `Background: ${word}${names}`;
   refreshSoundButtons();
 }
 
 function refreshSoundButtons() {
   for (const button of document.querySelectorAll("[data-sound]")) {
-    button.classList.toggle("playing", isPlaying(button.dataset.sound));
+    button.classList.toggle("playing", isPlaying(button.dataset.sound) || isHeld(button.dataset.sound));
   }
 }
 
@@ -754,6 +791,12 @@ document.addEventListener("keydown", (event) => {
     case "m": case "M": toggleMute(); break;
     case "f": case "F": setMode(mode === "mini" ? "full" : "mini"); break;
     default:
+      for (const id of getAlwaysSounds()) {
+        if (event.key.toLowerCase() !== manifest.sounds[id].key) continue;
+        if (!event.repeat) toggleSound(id);
+        event.preventDefault();
+        return;
+      }
       if (/^[1-9]$/.test(event.key) && soundIds[Number(event.key) - 1]) {
         toggleSound(soundIds[Number(event.key) - 1]);
         break;

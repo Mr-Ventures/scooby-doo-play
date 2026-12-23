@@ -37,13 +37,16 @@ document.addEventListener("pointerdown", restoreSound, true);
 document.addEventListener("keydown", restoreSound, true);
 
 class YTMedia extends EventTarget {
-  // host: element the player goes in. options: start and end in seconds (end optional), loop.
-  constructor(host, videoId, { start = 0, end = null, loop = false, className = "" } = {}) {
+  // host: element the player goes in. options: start and end in seconds (end optional), loop, and
+  // levels: the volume (0 to 100) for each second of the video from 0:00, which evens out loud and
+  // quiet parts and different videos. One number sets the whole video's volume.
+  constructor(host, videoId, { start = 0, end = null, loop = false, className = "", levels = null } = {}) {
     super();
     this.videoId = videoId;
     this.start = start;
     this.end = end;
     this.loop = loop;
+    this.levels = levels == null ? null : [].concat(levels);
     this.paused = true;
     this.preload = "auto";
     this.failed = false;
@@ -82,7 +85,7 @@ class YTMedia extends EventTarget {
         },
       });
     }));
-    this._timer = setInterval(() => this._checkEnd(), 200);
+    this._timer = setInterval(() => { this._followLevels(); this._checkEnd(); }, 200);
   }
 
   get currentTime() {
@@ -109,8 +112,29 @@ class YTMedia extends EventTarget {
 
   _applyVolume() {
     if (!this.player?.setVolume) return;
-    this.player.setVolume(Math.round(this._volume * 100));
+    this._sent = this._playerVolume();
+    this.player.setVolume(this._sent);
     if (this._muted) this.player.mute(); else this.player.unMute();
+  }
+
+  // The volume to send to the player: ours, times the level for this moment of the video.
+  _playerVolume() {
+    let level = 100;
+    if (this.levels) {
+      const t = this._seek ? this.start + this._pending : this.player?.getCurrentTime?.() || this.start;
+      const at = Math.min(this.levels.length - 1, Math.max(0, t));
+      const i = Math.floor(at);
+      const next = this.levels[Math.min(i + 1, this.levels.length - 1)];
+      level = this.levels[i] + (next - this.levels[i]) * (at - i);
+    }
+    return Math.round(this._volume * level);
+  }
+
+  // Only sets the volume: unmuting here would undo the muted start in _ensureStarted.
+  _followLevels() {
+    if (this.paused || !this.levels || this.levels.length < 2 || !this.player?.setVolume) return;
+    const volume = this._playerVolume();
+    if (volume !== this._sent) this.player.setVolume(this._sent = volume);
   }
 
   play() {

@@ -26,10 +26,17 @@ come from the play notes (`Scooby Doo Play Notes.pdf`).
   as a small framed inset; when the opening ends the count reads 15, the countdown grows to
   fill the screen by 10, and every number from 15 down beeps louder than the last.
 - **Thank-you slide:** "What's New Scooby-Doo" starts as soon as the slide opens, with no
-  lyrics; its button stops or replays it. The castle video's sound comes back up when the song
-  ends.
+  lyrics, and loops until you stop it. The second button is the Scooby goodbye.
+- **Bongo Run** sits in the bottom-left corner of every scene (or press <kbd>B</kbd>). Under it,
+  in small text, are the scenes that the background showing now is meant for. `"always"` in
+  `scenes.json` lists the cues that every scene has.
+- **BEWARE:** scene 4's first button plays the video of the text appearing. It holds on BEWARE
+  (`"hold": true`) until you press the button again.
+- **Even volume:** the build script levels each song from start to end. Online, where the audio
+  can't be processed, `"levels"` on a `source` gives the player's volume (0 to 100) for each
+  second of the YouTube video. A `"solo": true` effect (the Phantom stinger) silences everything else.
 - **Scene music beds:** a scene can have a looping music bed under its video. The conclusion
-  plays the WB Kids "Lofi Scooby-Doo" album softly. Its first button shows the "What's New,
+  plays a congratulations march with no lyrics. Its first button shows the "What's New,
   Scooby-Doo?" theme video; the other two play the MxPx and First To Eleven covers of
   "Scooby-Doo, Where Are You?".
 - **Brightness:** the ☀ slider in the player's corner brightens or darkens the video; the
