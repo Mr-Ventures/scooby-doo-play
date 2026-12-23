@@ -360,8 +360,14 @@ function useYouTubeBackground(fallback, loop) {
 // Fade to the current background, then stop the others and set them back to their start.
 function revealBackground() {
   clearTimeout(revealTimer);
-  for (const media of pool.values()) media.box.classList.toggle("shown", media === bgYT);
+  // The old picture stays solid underneath while the new one fades in over it.
+  for (const media of pool.values()) {
+    const { classList } = media.box;
+    classList.toggle("under", media !== bgYT && classList.contains("shown"));
+    classList.toggle("shown", media === bgYT);
+  }
   const stopOthers = () => {
+    for (const media of pool.values()) media.box.classList.remove("under");
     for (const media of pool.values()) if (media !== bgYT && media.started) media.stop();
   };
   if (bgYT) setTimeout(stopOthers, 350); else stopOthers();
